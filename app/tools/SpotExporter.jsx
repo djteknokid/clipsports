@@ -35,6 +35,7 @@ export default function SpotExporter() {
 
   const [zoom, setZoom] = useState(1)
   const [panOffset, setPanOffset] = useState(0)
+  const [selectedClipId, setSelectedClipId] = useState(null)
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
@@ -129,12 +130,25 @@ export default function SpotExporter() {
     setCurrentTime(clamped)
   }
 
-  function removeClip(id) { setClips(prev => prev.filter(c => c.id !== id)) }
+  function removeClip(id) {
+    setClips(prev => prev.filter(c => c.id !== id))
+    setSelectedClipId(prev => prev === id ? null : prev)
+  }
   function renameClip(id, name) { setClips(prev => prev.map(c => c.id === id ? { ...c, name } : c)) }
+  function selectClip(id) { setSelectedClipId(prev => prev === id ? null : id) }
 
   // ── Marker drag ────────────────────────────────────────────────────────────
 
   const MARKER_HIT = 10
+
+  function getClipAtX(x) {
+    for (const clip of clips) {
+      const x1 = secToX(clip.start)
+      const x2 = secToX(clip.end)
+      if (x >= x1 && x <= x2) return clip
+    }
+    return null
+  }
 
   function getMarkerAtX(x) {
     for (const clip of clips) {
@@ -236,6 +250,12 @@ export default function SpotExporter() {
     const rect = timelineRef.current.getBoundingClientRect()
     const x = e.clientX - rect.left
     if (getMarkerAtX(x)) return
+    const clip = getClipAtX(x)
+    if (clip) {
+      selectClip(clip.id)
+      return
+    }
+    setSelectedClipId(null)
     seekTo(xToSec(x))
   }
 
@@ -261,15 +281,19 @@ export default function SpotExporter() {
   useEffect(() => {
     function onKey(e) {
       if (e.target.tagName === 'INPUT') return
-      if (e.key === 'Escape') { setMaximized(false); return }
+      if (e.key === 'Escape') { setMaximized(false); setSelectedClipId(null); return }
       if (e.key === 'h' || e.key === 'H') dropHighlight(currentTime)
       if (e.key === ' ') { e.preventDefault(); togglePlay() }
       if (e.key === 'ArrowLeft') seekTo(currentTime - 5)
       if (e.key === 'ArrowRight') seekTo(currentTime + 5)
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedClipId != null) {
+        e.preventDefault()
+        removeClip(selectedClipId)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [currentTime, duration])
+  }, [currentTime, duration, selectedClipId])
 
   async function pickFolder() {
     try {
@@ -518,8 +542,13 @@ export default function SpotExporter() {
               const x2 = secToX(clip.end)
               const w = timelineRef.current?.clientWidth || 0
               if (x2 < 0 || x1 > w) return null
+              const selected = clip.id === selectedClipId
               return (
-                <div key={clip.id} className="tl-clip" style={{ left: x1, width: Math.max(2, x2 - x1) }}>
+                <div
+                  key={clip.id}
+                  className={`tl-clip${selected ? ' selected' : ''}`}
+                  style={{ left: x1, width: Math.max(2, x2 - x1) }}
+                >
                   <div className="tl-clip-handle tl-clip-handle-start" />
                   <div className="tl-clip-handle tl-clip-handle-end" />
                 </div>
@@ -546,7 +575,7 @@ export default function SpotExporter() {
         </div>
 
         <div className="tl-hint">
-          Scroll to zoom · Drag to pan · <kbd>H</kbd> drop highlight ±5s · drag clip edges to refine · <kbd>Space</kbd> play/pause
+          Scroll to zoom · Drag to pan · <kbd>H</kbd> drop highlight ±5s · click clip to select · <kbd>Delete</kbd> remove selected · drag edges to refine
         </div>
 
         {clips.length > 0 && (
@@ -562,19 +591,25 @@ export default function SpotExporter() {
             </div>
             {clips.map((clip, idx) => {
               const result = exportResults.find(r => r.index === idx)
+              const selected = clip.id === selectedClipId
               return (
-                <div key={clip.id} className={`clip-row${result ? (result.ok ? ' exported' : ' export-err') : ''}`}>
+                <div
+                  key={clip.id}
+                  className={`clip-row${selected ? ' selected' : ''}${result ? (result.ok ? ' exported' : ' export-err') : ''}`}
+                  onClick={() => selectClip(clip.id)}
+                >
                   <span className="clip-num">{idx + 1}</span>
                   <input
                     className="clip-label-input"
                     value={clip.name}
                     onChange={e => renameClip(clip.id, e.target.value)}
+                    onClick={e => e.stopPropagation()}
                     placeholder={`${todayString()}.clip${idx + 1}.mp4`}
                   />
                   <span className="clip-range">{formatSecs(clip.start)} → {formatSecs(clip.end)}</span>
                   <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
                   {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
-                  <button className="clip-remove" onClick={() => removeClip(clip.id)} title="Remove">×</button>
+                  <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }} title="Remove">×</button>
                 </div>
               )
             })}

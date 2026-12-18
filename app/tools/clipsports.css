@@ -360,7 +360,8 @@ header p {
   user-select: none;
 }
 
-.tl-clip { position: absolute; top: 8px; bottom: 8px; background: rgba(255,68,68,0.3); border: 1px solid rgba(255,68,68,0.7); border-radius: 3px; pointer-events: none; }
+.tl-clip { position: absolute; top: 8px; bottom: 8px; background: rgba(255,68,68,0.3); border: 1px solid rgba(255,68,68,0.7); border-radius: 3px; pointer-events: none; cursor: pointer; }
+.tl-clip.selected { background: rgba(255,120,0,0.45); border-color: #ff8833; box-shadow: 0 0 0 1px #ff8833; }
 .tl-clip-handle { position: absolute; top: 0; bottom: 0; width: 8px; background: rgba(255,68,68,0.9); border-radius: 2px; }
 .tl-clip-handle-start { left: -1px; }
 .tl-clip-handle-end { right: -1px; }
@@ -400,9 +401,10 @@ header p {
 .clip-list-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #aaa; }
 .export-dir { font-size: 11px; color: #aaa; }
 
-.clip-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #222; transition: background 0.15s; }
+.clip-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #222; transition: background 0.15s; cursor: pointer; }
 .clip-row:last-child { border-bottom: none; }
 .clip-row:hover { background: #1a1a1a; }
+.clip-row.selected { background: #1f1000; border-left: 2px solid #ff6600; padding-left: 14px; }
 .clip-row.exported { background: #0a1a0a; }
 .clip-row.export-err { background: #1a0a0a; }
 
