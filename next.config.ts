@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: coHeaders },
     ];
   },
+  turbopack: {},
   webpack: (config, { isServer }) => {
     if (isServer) {
       config.externals = [...(config.externals || []), "@ffmpeg/ffmpeg", "@ffmpeg/util"];
