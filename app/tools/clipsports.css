@@ -375,8 +375,14 @@ header p {
 .clip-row:last-child { border-bottom: none; }
 .clip-row:hover { background: #1a1a1a; }
 .clip-row.selected { background: #1f1000; border-left: 2px solid #ff6600; padding-left: 14px; }
+.clip-row.dragging { opacity: 0.4; }
+.clip-row.drop-target { border-top: 2px solid #ff6600; }
 .clip-row.exported { background: #0a1a0a; }
 .clip-row.export-err { background: #1a0a0a; }
+
+.clip-drag-handle { color: #555; font-size: 14px; cursor: grab; flex-shrink: 0; line-height: 1; padding: 0 2px; transition: color 0.15s; }
+.clip-row:hover .clip-drag-handle { color: #888; }
+.clip-drag-handle:active { cursor: grabbing; }
 
 .clip-num { font-size: 11px; color: #777; font-variant-numeric: tabular-nums; width: 18px; flex-shrink: 0; text-align: right; }
 .clip-label-input { flex: 1; background: transparent; border: none; color: #e0e0e0; font-size: 13px; font-weight: 500; outline: none; min-width: 0; }

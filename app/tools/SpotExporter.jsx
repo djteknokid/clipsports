@@ -36,6 +36,7 @@ export default function SpotExporter() {
   const [zoom, setZoom] = useState(1)
   const [panOffset, setPanOffset] = useState(0)
   const [selectedClipId, setSelectedClipId] = useState(null)
+  const [dragReorder, setDragReorder] = useState(null) // { fromIdx, overIdx }
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
@@ -136,6 +137,35 @@ export default function SpotExporter() {
   }
   function renameClip(id, name) { setClips(prev => prev.map(c => c.id === id ? { ...c, name } : c)) }
   function selectClip(id) { setSelectedClipId(prev => prev === id ? null : id) }
+
+  function onRowDragStart(e, fromIdx) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', String(fromIdx))
+    setDragReorder({ fromIdx, overIdx: fromIdx })
+  }
+
+  function onRowDragOver(e, overIdx) {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    setDragReorder(prev => prev ? { ...prev, overIdx } : null)
+  }
+
+  function onRowDrop(e, toIdx) {
+    e.preventDefault()
+    const fromIdx = parseInt(e.dataTransfer.getData('text/plain'), 10)
+    if (fromIdx === toIdx) { setDragReorder(null); return }
+    setClips(prev => {
+      const next = [...prev]
+      const [moved] = next.splice(fromIdx, 1)
+      next.splice(toIdx, 0, moved)
+      return next
+    })
+    setDragReorder(null)
+  }
+
+  function onRowDragEnd() {
+    setDragReorder(null)
+  }
 
   // ── Marker drag ────────────────────────────────────────────────────────────
 
@@ -576,12 +606,20 @@ export default function SpotExporter() {
             {clips.map((clip, idx) => {
               const result = exportResults.find(r => r.index === idx)
               const selected = clip.id === selectedClipId
+              const isDragging = dragReorder?.fromIdx === idx
+              const isDropTarget = dragReorder && dragReorder.overIdx === idx && dragReorder.fromIdx !== idx
               return (
                 <div
                   key={clip.id}
-                  className={`clip-row${selected ? ' selected' : ''}${result ? (result.ok ? ' exported' : ' export-err') : ''}`}
+                  className={`clip-row${selected ? ' selected' : ''}${isDragging ? ' dragging' : ''}${isDropTarget ? ' drop-target' : ''}${result ? (result.ok ? ' exported' : ' export-err') : ''}`}
+                  draggable
+                  onDragStart={e => onRowDragStart(e, idx)}
+                  onDragOver={e => onRowDragOver(e, idx)}
+                  onDrop={e => onRowDrop(e, idx)}
+                  onDragEnd={onRowDragEnd}
                   onClick={() => selectClip(clip.id)}
                 >
+                  <span className="clip-drag-handle" title="Drag to reorder">⠿</span>
                   <span className="clip-num">{idx + 1}</span>
                   <input
                     className="clip-label-input"
