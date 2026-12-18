@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { getFFmpeg, fetchFile } from './ffmpeg'
 
+const HIGHLIGHT_PAD = 5 // seconds each side
+
 function formatSecs(s) {
   if (s == null || isNaN(s)) return '0:00'
   s = Math.max(0, s)
@@ -12,9 +14,6 @@ function formatSecs(s) {
   return `${m}:${String(sec).padStart(2, '0')}.${ms}`
 }
 
-// Pending clip: inPoint set but outPoint not yet — shown as work-in-progress on timeline
-// Committed clips: both points confirmed, stored in clips[]
-
 export default function SpotExporter() {
   const [fileObj, setFileObj] = useState(null)
   const [fileName, setFileName] = useState('')
@@ -22,14 +21,11 @@ export default function SpotExporter() {
   const [currentTime, setCurrentTime] = useState(0)
   const [playbackRate, setPlaybackRate] = useState(1)
   const [playing, setPlaying] = useState(false)
-  const [inPoint, setInPoint] = useState(null)
-  const [outPoint, setOutPoint] = useState(null)
   const [clips, setClips] = useState([])
   const [exporting, setExporting] = useState(false)
   const [exportResults, setExportResults] = useState([])
   const [exportingOne, setExportingOne] = useState(false)
   const [dragOver, setDragOver] = useState(false)
-  const [loadError] = useState('')
   const [maximized, setMaximized] = useState(false)
   const [ffmpegProgress, setFfmpegProgress] = useState(0)
   const [ffmpegStatus, setFfmpegStatus] = useState('')
@@ -40,11 +36,14 @@ export default function SpotExporter() {
   const [zoom, setZoom] = useState(1)
   const [panOffset, setPanOffset] = useState(0)
 
+  // Flash feedback when H is pressed
+  const [highlightFlash, setHighlightFlash] = useState(false)
+
   const videoRef = useRef(null)
   const timelineRef = useRef(null)
   const scrubberRef = useRef(null)
   const panDrag = useRef(null)
-  const markerDrag = useRef(null) // { type: 'in'|'out'|'clip-start'|'clip-end', clipId? }
+  const markerDrag = useRef(null) // { type: 'clip-start'|'clip-end', clipId }
 
   const visibleDuration = duration / zoom
   const clampPan = useCallback((offset) => {
@@ -71,13 +70,23 @@ export default function SpotExporter() {
     }
   }, [currentTime, playing, panOffset, visibleDuration, clampPan])
 
+  function dropHighlight(atTime) {
+    if (!duration) return
+    const start = Math.max(0, atTime - HIGHLIGHT_PAD)
+    const end = Math.min(duration, atTime + HIGHLIGHT_PAD)
+    if (end - start < 0.5) return
+    const id = Date.now()
+    setClips(prev => [...prev, { id, name: '', start, end, pin: atTime }])
+    // flash
+    setHighlightFlash(true)
+    setTimeout(() => setHighlightFlash(false), 300)
+  }
+
   function loadFile(file) {
     if (!file) return
     setFileObj(null)
     setClips([])
     setExportResults([])
-    setInPoint(null)
-    setOutPoint(null)
     setZoom(1)
     setPanOffset(0)
     setCurrentTime(0)
@@ -120,53 +129,14 @@ export default function SpotExporter() {
     setCurrentTime(clamped)
   }
 
-  function setIn() {
-    const t = currentTime
-    setInPoint(t)
-    if (outPoint !== null && t >= outPoint) setOutPoint(null)
-    // If outPoint already set and valid, auto-commit
-    if (outPoint !== null && t < outPoint) {
-      commitClip(t, outPoint)
-      setInPoint(null)
-      setOutPoint(null)
-    }
-  }
-
-  function setOut() {
-    const t = currentTime
-    setOutPoint(t)
-    if (inPoint !== null && t <= inPoint) setInPoint(null)
-    // If inPoint already set and valid, auto-commit
-    if (inPoint !== null && t > inPoint) {
-      commitClip(inPoint, t)
-      setInPoint(null)
-      setOutPoint(null)
-    }
-  }
-
-  function commitClip(start, end) {
-    if (start >= end) return
-    setClips(prev => [...prev, { id: Date.now(), name: '', start, end }])
-  }
-
   function removeClip(id) { setClips(prev => prev.filter(c => c.id !== id)) }
   function renameClip(id, name) { setClips(prev => prev.map(c => c.id === id ? { ...c, name } : c)) }
 
   // ── Marker drag ────────────────────────────────────────────────────────────
 
-  const MARKER_HIT = 10 // px either side counts as a hit
+  const MARKER_HIT = 10
 
   function getMarkerAtX(x) {
-    // Check in/out pending markers first
-    if (inPoint != null) {
-      const ix = secToX(inPoint)
-      if (Math.abs(x - ix) <= MARKER_HIT) return { type: 'in' }
-    }
-    if (outPoint != null) {
-      const ox = secToX(outPoint)
-      if (Math.abs(x - ox) <= MARKER_HIT) return { type: 'out' }
-    }
-    // Check committed clip edges
     for (const clip of clips) {
       const x1 = secToX(clip.start)
       const x2 = secToX(clip.end)
@@ -181,9 +151,7 @@ export default function SpotExporter() {
     e.preventDefault()
     const rect = scrubberRef.current.getBoundingClientRect()
     seekTo(xToSec(e.clientX - rect.left))
-    function onMove(ev) {
-      seekTo(xToSec(ev.clientX - rect.left))
-    }
+    function onMove(ev) { seekTo(xToSec(ev.clientX - rect.left)) }
     function onUp() {
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', onUp)
@@ -212,7 +180,6 @@ export default function SpotExporter() {
     const hit = getMarkerAtX(x)
 
     if (hit) {
-      // Start marker drag
       e.stopPropagation()
       markerDrag.current = hit
       if (videoRef.current) videoRef.current.pause()
@@ -222,11 +189,7 @@ export default function SpotExporter() {
         const sec = xToSec(mx)
         seekTo(sec)
         const d = markerDrag.current
-        if (d.type === 'in') {
-          setInPoint(sec)
-        } else if (d.type === 'out') {
-          setOutPoint(sec)
-        } else if (d.type === 'clip-start') {
+        if (d.type === 'clip-start') {
           setClips(prev => prev.map(c => c.id === d.clipId
             ? { ...c, start: Math.min(sec, c.end - 0.1) }
             : c))
@@ -272,7 +235,7 @@ export default function SpotExporter() {
     if (panDrag.current || markerDrag.current) return
     const rect = timelineRef.current.getBoundingClientRect()
     const x = e.clientX - rect.left
-    if (getMarkerAtX(x)) return // don't seek when clicking a marker
+    if (getMarkerAtX(x)) return
     seekTo(xToSec(x))
   }
 
@@ -299,15 +262,14 @@ export default function SpotExporter() {
     function onKey(e) {
       if (e.target.tagName === 'INPUT') return
       if (e.key === 'Escape') { setMaximized(false); return }
-      if (e.key === 'i' || e.key === 'I') setIn()
-      if (e.key === 'o' || e.key === 'O') setOut()
+      if (e.key === 'h' || e.key === 'H') dropHighlight(currentTime)
       if (e.key === ' ') { e.preventDefault(); togglePlay() }
       if (e.key === 'ArrowLeft') seekTo(currentTime - 5)
       if (e.key === 'ArrowRight') seekTo(currentTime + 5)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [currentTime, inPoint, outPoint, duration])
+  }, [currentTime, duration])
 
   async function pickFolder() {
     try {
@@ -428,8 +390,6 @@ export default function SpotExporter() {
 
   const ticks = buildTicks()
   const playheadX = secToX(currentTime)
-  const inX = inPoint != null ? secToX(inPoint) : null
-  const outX = outPoint != null ? secToX(outPoint) : null
   const busy = exporting || exportingOne
 
   if (!fileObj) {
@@ -448,7 +408,6 @@ export default function SpotExporter() {
             Browse…
             <input type="file" accept="video/*" style={{ display: 'none' }} onChange={onFileInput} />
           </label>
-          {loadError && <p className="error">{loadError}</p>}
         </div>
       </div>
     )
@@ -471,6 +430,7 @@ export default function SpotExporter() {
       </div>
 
       <div className="controls-panel">
+        {/* Header row */}
         <div className="transport">
           <span className="player-filename">{fileName}</span>
           <div className="transport-spacer" />
@@ -481,6 +441,8 @@ export default function SpotExporter() {
             Change file
           </button>
         </div>
+
+        {/* Transport row */}
         <div className="transport">
           <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime - 5)} title="←5s">⟨⟨</button>
           <button className="btn-primary transport-btn transport-play" onClick={togglePlay}>
@@ -498,23 +460,51 @@ export default function SpotExporter() {
             ))}
           </div>
           <div className="transport-spacer" />
-          <button className={`marker-btn${inPoint != null ? ' set' : ''}`} onClick={setIn} title="Set Start point (I)">
-            [ {inPoint != null ? formatSecs(inPoint) : 'Start'}
-          </button>
-          <button className={`marker-btn${outPoint != null ? ' set' : ''}`} onClick={setOut} title="Set End point (O)">
-            {outPoint != null ? formatSecs(outPoint) : 'End'} ]
+          {/* Highlight drop button */}
+          <button
+            className={`highlight-btn${highlightFlash ? ' flash' : ''}`}
+            onClick={() => dropHighlight(currentTime)}
+            title="Drop highlight ±5s (H)"
+          >
+            ◆ Highlight
           </button>
         </div>
 
+        {/* Timeline */}
         <div className="timeline-wrapper">
+          {/* Scrubber rail — playhead only */}
           <div
             className="tl-scrubber"
             ref={scrubberRef}
             onMouseDown={onScrubberMouseDown}
           >
+            {/* Clip segments shown on scrubber rail */}
+            {clips.map(clip => {
+              const w = scrubberRef.current?.clientWidth || 0
+              if (!duration || !w) return null
+              const x1 = (clip.start / duration) * w
+              const x2 = (clip.end / duration) * w
+              return (
+                <div
+                  key={clip.id}
+                  className="tl-scrubber-clip"
+                  style={{ left: x1, width: Math.max(2, x2 - x1) }}
+                />
+              )
+            })}
+            {/* Pin diamonds on scrubber */}
+            {clips.map(clip => {
+              if (clip.pin == null) return null
+              const w = scrubberRef.current?.clientWidth || 0
+              if (!duration || !w) return null
+              const x = (clip.pin / duration) * w
+              return <div key={`pin-${clip.id}`} className="tl-scrubber-pin" style={{ left: x }} />
+            })}
             <div className="tl-scrubber-line" style={{ left: playheadX }} />
             <div className="tl-scrubber-head" style={{ left: playheadX }} />
           </div>
+
+          {/* Timeline — zoomed, draggable markers */}
           <div
             className="timeline"
             ref={timelineRef}
@@ -526,7 +516,8 @@ export default function SpotExporter() {
             {clips.map(clip => {
               const x1 = secToX(clip.start)
               const x2 = secToX(clip.end)
-              if (x2 < 0 || x1 > (timelineRef.current?.clientWidth || 0)) return null
+              const w = timelineRef.current?.clientWidth || 0
+              if (x2 < 0 || x1 > w) return null
               return (
                 <div key={clip.id} className="tl-clip" style={{ left: x1, width: Math.max(2, x2 - x1) }}>
                   <div className="tl-clip-handle tl-clip-handle-start" />
@@ -534,9 +525,14 @@ export default function SpotExporter() {
                 </div>
               )
             })}
-            {inX != null && outX != null && inX < outX && <div className="tl-selection" style={{ left: inX, width: outX - inX }} />}
-            {inX != null && <div className="tl-marker tl-in" style={{ left: inX }}><div className="tl-marker-line" /><div className="tl-marker-flag">[</div></div>}
-            {outX != null && <div className="tl-marker tl-out" style={{ left: outX }}><div className="tl-marker-line" /><div className="tl-marker-flag">]</div></div>}
+            {/* Pin diamonds on timeline */}
+            {clips.map(clip => {
+              if (clip.pin == null) return null
+              const x = secToX(clip.pin)
+              const w = timelineRef.current?.clientWidth || 0
+              if (x < -8 || x > w + 8) return null
+              return <div key={`pin-${clip.id}`} className="tl-pin" style={{ left: x }} />
+            })}
             {ticks.map(({ t, x, label }) => (
               <div key={t} className="tl-tick" style={{ left: x }}>
                 <div className="tl-tick-line" />
@@ -544,14 +540,13 @@ export default function SpotExporter() {
               </div>
             ))}
             <div className="tl-playhead" style={{ left: playheadX }}>
-              <div className="tl-playhead-head" />
               <div className="tl-playhead-line" />
             </div>
           </div>
         </div>
 
         <div className="tl-hint">
-          Scroll to zoom · Drag to pan · <kbd>I</kbd> set start · <kbd>O</kbd> set end · drag markers to refine
+          Scroll to zoom · Drag to pan · <kbd>H</kbd> drop highlight ±5s · drag clip edges to refine · <kbd>Space</kbd> play/pause
         </div>
 
         {clips.length > 0 && (
