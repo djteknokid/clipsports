@@ -516,14 +516,6 @@ export default function SpotExporter() {
                 />
               )
             })}
-            {/* Pin diamonds on scrubber */}
-            {clips.map(clip => {
-              if (clip.pin == null) return null
-              const w = scrubberRef.current?.clientWidth || 0
-              if (!duration || !w) return null
-              const x = (clip.pin / duration) * w
-              return <div key={`pin-${clip.id}`} className="tl-scrubber-pin" style={{ left: x }} />
-            })}
             <div className="tl-scrubber-line" style={{ left: playheadX }} />
             <div className="tl-scrubber-head" style={{ left: playheadX }} />
           </div>
@@ -553,14 +545,6 @@ export default function SpotExporter() {
                   <div className="tl-clip-handle tl-clip-handle-end" />
                 </div>
               )
-            })}
-            {/* Pin diamonds on timeline */}
-            {clips.map(clip => {
-              if (clip.pin == null) return null
-              const x = secToX(clip.pin)
-              const w = timelineRef.current?.clientWidth || 0
-              if (x < -8 || x > w + 8) return null
-              return <div key={`pin-${clip.id}`} className="tl-pin" style={{ left: x }} />
             })}
             {ticks.map(({ t, x, label }) => (
               <div key={t} className="tl-tick" style={{ left: x }}>
