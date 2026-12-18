@@ -136,7 +136,11 @@ export default function SpotExporter() {
     setSelectedClipId(prev => prev === id ? null : prev)
   }
   function renameClip(id, name) { setClips(prev => prev.map(c => c.id === id ? { ...c, name } : c)) }
-  function selectClip(id) { setSelectedClipId(prev => prev === id ? null : id) }
+  function selectClip(id) {
+    setSelectedClipId(prev => prev === id ? null : id)
+    const clip = clips.find(c => c.id === id)
+    if (clip) seekTo(clip.start)
+  }
 
   function onRowDragStart(e, fromIdx) {
     e.dataTransfer.effectAllowed = 'move'
@@ -319,6 +323,22 @@ export default function SpotExporter() {
       if ((e.key === 'Delete' || e.key === 'Backspace') && selectedClipId != null) {
         e.preventDefault()
         removeClip(selectedClipId)
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        if (clips.length === 0) return
+        e.preventDefault()
+        const currentIdx = clips.findIndex(c => c.id === selectedClipId)
+        let nextIdx
+        if (currentIdx === -1) {
+          nextIdx = e.key === 'ArrowDown' ? 0 : clips.length - 1
+        } else {
+          nextIdx = e.key === 'ArrowDown'
+            ? Math.min(clips.length - 1, currentIdx + 1)
+            : Math.max(0, currentIdx - 1)
+        }
+        const nextClip = clips[nextIdx]
+        setSelectedClipId(nextClip.id)
+        seekTo(nextClip.start)
       }
     }
     window.addEventListener('keydown', onKey)
