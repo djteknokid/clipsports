@@ -4,9 +4,10 @@ import { getFFmpeg, fetchFile } from './ffmpeg'
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(false)
   useEffect(() => {
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
     const mq = window.matchMedia('(max-width: 768px)')
-    setIsMobile(mq.matches)
-    const handler = (e) => setIsMobile(e.matches)
+    setIsMobile(isIOS || mq.matches)
+    const handler = (e) => setIsMobile(isIOS || e.matches)
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)
   }, [])
@@ -490,6 +491,12 @@ export default function SpotExporter() {
 
   function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob)
+    // iOS Safari/Chrome don't support the download attribute — open in new tab
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+      window.open(url, '_blank')
+      setTimeout(() => URL.revokeObjectURL(url), 30000)
+      return
+    }
     const a = document.createElement('a')
     a.href = url
     a.download = filename
