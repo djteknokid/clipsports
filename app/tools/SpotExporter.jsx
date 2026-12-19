@@ -197,6 +197,7 @@ export default function SpotExporter() {
   function onScrubberMouseDown(e) {
     if (e.button !== 0) return
     e.preventDefault()
+    if (videoRef.current) videoRef.current.pause()
     const rect = scrubberRef.current.getBoundingClientRect()
     seekTo(xToSec(e.clientX - rect.left))
     function onMove(ev) { seekTo(xToSec(ev.clientX - rect.left)) }
