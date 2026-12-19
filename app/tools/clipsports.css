@@ -780,7 +780,8 @@ header p {
   font-size: 13px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  flex: 1;
+  min-width: 56px;
+  display: inline-block;
 }
 
 .se-mobile-scrubber {

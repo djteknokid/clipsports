@@ -677,11 +677,9 @@ export default function SpotExporter() {
           </div>
 
           <div className="se-mobile-transport">
-            <button className="se-mobile-seek" onClick={() => seekTo(currentTime - 5)}>⟨⟨</button>
             <button className="btn-primary se-mobile-play" onClick={togglePlay}>
               {playing ? '⏸' : '▶'}
             </button>
-            <button className="se-mobile-seek" onClick={() => seekTo(currentTime + 5)}>⟩⟩</button>
             <span className="se-mobile-time">{formatSecs(currentTime)}</span>
             <div className="speed-group">
               {[1, 1.5, 2].map(r => (
