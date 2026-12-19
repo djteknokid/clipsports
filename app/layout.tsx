@@ -13,16 +13,43 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ClipSports",
-  description: "Download, clip, and merge youth sports footage for film sessions.",
+  metadataBase: new URL("https://clipsports.app"),
+  title: {
+    default: "ClipSports — Free Sports Video Clipper & Highlight Maker",
+    template: "%s | ClipSports",
+  },
+  description: "Free browser-based tools to clip youth sports highlights, merge videos into highlight reels, and export game footage — no uploads, no account required.",
+  keywords: ["sports video clipper", "youth sports highlights", "free video editor", "sports highlight maker", "clip extractor", "no upload video editor", "soccer highlights", "basketball highlights"],
+  authors: [{ name: "ClipSports" }],
+  creator: "ClipSports",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://clipsports.app",
+    siteName: "ClipSports",
+    title: "ClipSports — Free Sports Video Clipper & Highlight Maker",
+    description: "Clip sports highlights and create highlight reels right in your browser. No uploads. No account. Free forever.",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "ClipSports — Free Sports Video Tools" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "ClipSports — Free Sports Video Clipper & Highlight Maker",
+    description: "Clip sports highlights and create highlight reels right in your browser. No uploads. No account. Free forever.",
+    images: ["/og-image.png"],
+  },
+  alternates: {
+    canonical: "https://clipsports.app",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
         {/* Google Tag Manager */}
         <script
@@ -50,6 +77,24 @@ gtag('config', 'G-VVWDFV6FCF');`,
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5322298739584123"
           crossOrigin="anonymous"
         />
+        {/* JSON-LD structured data */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              "name": "ClipSports",
+              "url": "https://clipsports.app",
+              "description": "Free browser-based sports video tools. Clip highlights and create highlight reels with no uploads required.",
+              "potentialAction": {
+                "@type": "SearchAction",
+                "target": "https://clipsports.app/?q={search_term_string}",
+                "query-input": "required name=search_term_string"
+              }
+            })
+          }}
+        />
       </head>
       <body className="min-h-full flex flex-col">
         {/* GTM noscript fallback */}
@@ -58,7 +103,7 @@ gtag('config', 'G-VVWDFV6FCF');`,
             src="https://www.googletagmanager.com/ns.html?id=GTM-P82MPSG2"
             height="0"
             width="0"
-            style={{ display: 'none', visibility: 'hidden' }}
+            style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
         {children}

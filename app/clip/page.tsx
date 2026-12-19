@@ -1,10 +1,18 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import "../tools/clipsports.css";
+import ClipClient from "./ClipClient";
 
-const SpotExporter = dynamic(() => import("../tools/SpotExporter"), { ssr: false });
+export const metadata: Metadata = {
+  title: "Free Sports Clip Extractor — Mark & Export Highlights",
+  description: "Mark multiple highlights while watching game footage and export them all at once. Free, no upload, works in your browser. Perfect for youth sports parents and coaches.",
+  alternates: { canonical: "https://clipsports.app/clip" },
+  openGraph: {
+    title: "Free Sports Clip Extractor | ClipSports",
+    description: "Mark highlights while watching, export them all at once. No upload. No account. Free.",
+    url: "https://clipsports.app/clip",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+  },
+};
 
 export default function ClipPage() {
   return (
@@ -18,7 +26,7 @@ export default function ClipPage() {
             </div>
           </div>
         </header>
-        <SpotExporter />
+        <ClipClient />
       </div>
     </div>
   );

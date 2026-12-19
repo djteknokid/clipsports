@@ -39,6 +39,68 @@ const TOOLS = [
   },
 ];
 
+const HOW_IT_WORKS = [
+  {
+    step: "1",
+    title: "Open your game footage",
+    body: "Drop any MP4, MOV, or MKV file directly into the tool. Nothing leaves your device.",
+  },
+  {
+    step: "2",
+    title: "Mark your highlights",
+    body: "Press H while watching to instantly drop a highlight marker. Adjust the clip start and end on the timeline.",
+  },
+  {
+    step: "3",
+    title: "Export in seconds",
+    body: "Export all clips at once or merge them into a single highlight reel. Saved directly to your device.",
+  },
+];
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "ClipSports Clip Extractor",
+      "url": "https://clipsports.app/clip",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Free browser-based sports video clipper. Mark highlights while watching game footage and export them all at once. No upload required.",
+    },
+    {
+      "@type": "WebApplication",
+      "name": "ClipSports Video Merger",
+      "url": "https://clipsports.app/merge",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Free browser-based sports video merger. Combine multiple clips into one highlight reel. No upload required.",
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is ClipSports free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes, ClipSports is completely free to use with no account required." },
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to upload my video to a server?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. All video processing happens directly in your browser. Your footage never leaves your device." },
+        },
+        {
+          "@type": "Question",
+          "name": "What video formats does ClipSports support?",
+          "acceptedAnswer": { "@type": "Answer", "text": "ClipSports supports MP4, MOV, and MKV video files." },
+        },
+      ],
+    },
+  ],
+};
+
 export default function Home() {
   const router = useRouter();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -55,6 +117,10 @@ export default function Home() {
 
   return (
     <div className="lp-body">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+      />
 
       {/* Interstitial — shown when user clicks a tool */}
       {pendingHref && <InterstitialAd onDone={onInterstitialDone} />}
@@ -78,7 +144,7 @@ export default function Home() {
             <span className="lp-blue">No Uploads. No Account.</span>
           </h1>
           <p className="lp-hero-desc">
-            Download game footage, clip highlights, and create highlight reels — right in your browser.
+            Clip youth sports highlights and create highlight reels right in your browser — for soccer, basketball, football, and more.
           </p>
         </section>
 
@@ -101,12 +167,51 @@ export default function Home() {
           ))}
         </section>
 
+        {/* How it works */}
+        <section className="lp-how" id="how-it-works">
+          <h2 className="lp-how-h2">How it works</h2>
+          <div className="lp-how-steps">
+            {HOW_IT_WORKS.map((s) => (
+              <div key={s.step} className="lp-how-step">
+                <span className="lp-how-num">{s.step}</span>
+                <div>
+                  <h3 className="lp-how-title">{s.title}</h3>
+                  <p className="lp-how-body">{s.body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Privacy */}
         <section className="lp-privacy" id="about">
           <h2 className="lp-privacy-h2">Your footage. Your device.</h2>
           <p className="lp-privacy-desc">
-            No cloud storage. No waiting for uploads. Edit and export directly on your device.
+            No cloud storage. No waiting for uploads. All video processing happens locally in your browser using WebAssembly — your footage never leaves your device.
           </p>
+        </section>
+
+        {/* FAQ */}
+        <section className="lp-faq" id="faq">
+          <h2 className="lp-faq-h2">Frequently asked questions</h2>
+          <dl className="lp-faq-list">
+            <div className="lp-faq-item">
+              <dt>Is ClipSports free?</dt>
+              <dd>Yes, completely free. No account, no subscription, no watermarks.</dd>
+            </div>
+            <div className="lp-faq-item">
+              <dt>Does my video get uploaded to a server?</dt>
+              <dd>No. All processing happens in your browser using WebAssembly. Your footage never leaves your device.</dd>
+            </div>
+            <div className="lp-faq-item">
+              <dt>What video formats are supported?</dt>
+              <dd>MP4, MOV, and MKV. Works on desktop and mobile.</dd>
+            </div>
+            <div className="lp-faq-item">
+              <dt>What sports does it work for?</dt>
+              <dd>Any sport with game footage — soccer, basketball, football, baseball, lacrosse, hockey, and more.</dd>
+            </div>
+          </dl>
         </section>
 
       </main>

@@ -1,10 +1,18 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import "../tools/clipsports.css";
+import MergeClient from "./MergeClient";
 
-const MergeExporter = dynamic(() => import("../tools/MergeExporter"), { ssr: false });
+export const metadata: Metadata = {
+  title: "Free Sports Video Merger — Combine Clips into a Highlight Reel",
+  description: "Combine your favorite sports clips into one highlight reel. Free, no upload, works in your browser. Perfect for youth soccer, basketball, football highlights.",
+  alternates: { canonical: "https://clipsports.app/merge" },
+  openGraph: {
+    title: "Free Sports Video Merger | ClipSports",
+    description: "Combine your favorite clips into one highlight reel. No upload. No account. Free.",
+    url: "https://clipsports.app/merge",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+  },
+};
 
 export default function MergePage() {
   return (
@@ -18,7 +26,7 @@ export default function MergePage() {
             </div>
           </div>
         </header>
-        <MergeExporter />
+        <MergeClient />
       </div>
     </div>
   );
