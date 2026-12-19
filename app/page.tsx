@@ -12,7 +12,7 @@ const TOOLS = [
   {
     id: "download",
     name: "Download Video",
-    description: "Paste a YouTube or Google Drive link and save the footage.",
+    description: "Paste a YouTube link and save the footage to your device.",
     icon: "⬇",
     component: VideoDownloader,
     wide: false,
@@ -21,7 +21,7 @@ const TOOLS = [
   {
     id: "clip",
     name: "Extract Clips",
-    description: "Load a video, mark in/out points, export your highlights.",
+    description: "Watch the game, hit H on every highlight, export them all.",
     icon: "✂",
     component: SpotExporter,
     wide: true,
@@ -30,7 +30,7 @@ const TOOLS = [
   {
     id: "merge",
     name: "Merge Videos",
-    description: "Combine clips into one highlight reel.",
+    description: "Combine your clips into one highlight reel.",
     icon: "⊕",
     component: MergeExporter,
     wide: false,
@@ -64,12 +64,46 @@ export default function Home() {
   }
 
   return (
-    <div className="app">
-      <div className="container">
-        <header className="hub-header">
-          <h1 className="hub-title">ClipSports</h1>
-          <p className="hub-sub">Download · Clip · Merge — film sessions for youth athletes.</p>
-        </header>
+    <div className="app landing-app">
+      <div className="container landing-container">
+
+        {/* Hero */}
+        <div className="landing-hero">
+          <div className="landing-badge">Free · No account · No uploads</div>
+          <h1 className="landing-title">Your kid's best moments.<br />Finally easy to find.</h1>
+          <p className="landing-sub">
+            ClipSports is a free video toolkit for youth sports parents. Download game footage,
+            cut the highlights, and build a reel — all in the browser, nothing leaves your device.
+          </p>
+        </div>
+
+        {/* Use cases */}
+        <div className="landing-uses">
+          <div className="landing-use">
+            <span className="landing-use-icon">🎬</span>
+            <div>
+              <div className="landing-use-title">Film sessions with your athlete</div>
+              <div className="landing-use-desc">Review the game together. Pull the moments that matter — good and bad — and talk through them.</div>
+            </div>
+          </div>
+          <div className="landing-use">
+            <span className="landing-use-icon">❤️</span>
+            <div>
+              <div className="landing-use-title">Share the memories</div>
+              <div className="landing-use-desc">Build a highlight reel from the season. The kind of thing they'll watch ten years from now.</div>
+            </div>
+          </div>
+          <div className="landing-use">
+            <span className="landing-use-icon">📋</span>
+            <div>
+              <div className="landing-use-title">Send clips to the coach</div>
+              <div className="landing-use-desc">Export exactly the plays your coach needs to see — trimmed, named, ready to share.</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tools */}
+        <div className="landing-tools-label">Three tools. One workflow.</div>
         <div className="tool-grid">
           {TOOLS.map((t) => (
             <button key={t.id} className="tool-card" onClick={() => setActiveTool(t.id)}>
@@ -80,6 +114,13 @@ export default function Home() {
             </button>
           ))}
         </div>
+
+        {/* Footer note */}
+        <p className="landing-footer">
+          Everything runs in your browser. No account. No subscription. No file upload.
+          Your videos stay on your device.
+        </p>
+
       </div>
     </div>
   );
