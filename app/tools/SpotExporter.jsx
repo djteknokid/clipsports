@@ -311,6 +311,7 @@ export default function SpotExporter() {
   const [winEnd, setWinEnd] = useState(0)
   const [selectedClipId, setSelectedClipId] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [editingClipId, setEditingClipId] = useState(null)
   const dragReorder = null
 
   // Flash feedback when H is pressed
@@ -967,13 +968,29 @@ export default function SpotExporter() {
                 >
                   <span className="clip-drag-handle" title="Drag to reorder">⠿</span>
                   <span className="clip-num">{idx + 1}</span>
-                  <input
-                    className="clip-label-input"
-                    value={clip.name}
-                    onChange={e => renameClip(clip.id, e.target.value)}
-                    onClick={e => e.stopPropagation()}
-                    placeholder={`clip ${idx + 1}`}
-                  />
+                  {editingClipId === clip.id ? (
+                    <input
+                      className="clip-label-input editing"
+                      value={clip.name}
+                      autoFocus
+                      onChange={e => renameClip(clip.id, e.target.value)}
+                      onBlur={() => setEditingClipId(null)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') setEditingClipId(null) }}
+                      onClick={e => e.stopPropagation()}
+                      placeholder={`clip ${idx + 1}`}
+                    />
+                  ) : (
+                    <span className="clip-label-text">{clip.name || `clip ${idx + 1}`}</span>
+                  )}
+                  <button
+                    className="clip-edit-name"
+                    title="Rename clip"
+                    onClick={e => { e.stopPropagation(); setEditingClipId(clip.id) }}
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" width="12" height="12">
+                      <path d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5 13H3v-2L11.5 2.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+                    </svg>
+                  </button>
                   <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
                   {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
                   <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }} title="Remove">×</button>

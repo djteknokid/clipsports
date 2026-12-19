@@ -776,9 +776,12 @@ header p {
 .clip-drag-handle:active { cursor: grabbing; }
 
 .clip-num { font-size: 11px; color: #adb5bd; font-variant-numeric: tabular-nums; width: 18px; flex-shrink: 0; text-align: right; }
-.clip-label-input { flex: 1; background: transparent; border: none; color: #111318; font-size: 13px; font-weight: 500; outline: none; min-width: 0; }
+.clip-label-text { flex: 1; font-size: 13px; font-weight: 500; color: #111318; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip-label-input { flex: 1; background: transparent; border: none; border-bottom: 1px solid #c4c9d4; color: #111318; font-size: 13px; font-weight: 500; outline: none; min-width: 0; }
 .clip-label-input:focus { color: #111318; }
 .clip-label-input::placeholder { color: #adb5bd; }
+.clip-edit-name { background: transparent; border: none; color: #c4c9d4; cursor: pointer; padding: 0 2px; line-height: 1; flex-shrink: 0; display: flex; align-items: center; transition: color 0.15s; }
+.clip-edit-name:hover { color: #6b7280; }
 .clip-range { font-size: 12px; color: #626976; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .clip-dur { font-size: 12px; color: #9ca3af; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 48px; text-align: right; }
 .clip-status { font-size: 14px; width: 18px; text-align: center; }
