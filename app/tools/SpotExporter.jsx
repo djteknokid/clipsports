@@ -13,7 +13,7 @@ function useIsMobile() {
   return isMobile
 }
 
-const HIGHLIGHT_PAD = 5 // seconds each side
+const HIGHLIGHT_PAD = 5
 
 function formatSecs(s) {
   if (s == null || isNaN(s)) return '0:00'
@@ -26,140 +26,264 @@ function formatSecs(s) {
   return `${m}:${String(sec).padStart(2, '0')}.${ms}`
 }
 
-// ── Mobile trim bar (Instagram-style) ────────────────────────────────────
-const TRIM_WINDOW = 30 // seconds visible in the zoomed bar
-
-function MobileTrimBar({ clip, duration, currentTime, onSeek, onChange, onClick }) {
-  const barRef = useRef(null)
-
-  // Window: 30s centered on the clip midpoint, clamped to video bounds
-  const mid = (clip.start + clip.end) / 2
-  const winStart = Math.max(0, Math.min(duration - TRIM_WINDOW, mid - TRIM_WINDOW / 2))
-  const winEnd = Math.min(duration, winStart + TRIM_WINDOW)
+// ── Shared timeline track ─────────────────────────────────────────────────
+function TimelineTrack({
+  duration, winStart, winEnd,
+  clips, selectedClipId, currentTime,
+  onSeek, onClipChange, onSelectClip,
+  onZoomPan, // ({ newWinStart, newWinEnd }) => void
+  height = 64,
+}) {
+  const ref = useRef(null)
+  const panDrag = useRef(null)
+  const markerDrag = useRef(null)
+  const pinch = useRef(null)
   const winDur = winEnd - winStart
+  const HANDLE_HIT = 14
 
   function secToX(sec) {
-    const w = barRef.current?.clientWidth || 300
+    const w = ref.current?.clientWidth || 1
     return ((sec - winStart) / winDur) * w
   }
-
   function xToSec(x) {
-    const w = barRef.current?.clientWidth || 300
-    return Math.max(winStart, Math.min(winEnd, winStart + (x / w) * winDur))
+    const w = ref.current?.clientWidth || 1
+    return Math.max(0, Math.min(duration, winStart + (x / w) * winDur))
+  }
+  function clampWindow(start, end) {
+    const dur = end - start
+    const minDur = Math.max(0.5, duration / 500)
+    const clampedDur = Math.max(minDur, Math.min(duration, dur))
+    const clampedStart = Math.max(0, Math.min(duration - clampedDur, start))
+    return { newWinStart: clampedStart, newWinEnd: clampedStart + clampedDur }
   }
 
-  function attachTouchDrag(onMove, onEnd) {
-    function handleMove(e) { onMove(e.touches[0].clientX) }
-    function handleEnd() {
-      window.removeEventListener('touchmove', handleMove)
-      window.removeEventListener('touchend', handleEnd)
-      onEnd?.()
+  function getHandleAt(x) {
+    for (const clip of clips) {
+      const x1 = secToX(clip.start)
+      const x2 = secToX(clip.end)
+      if (Math.abs(x - x2) <= HANDLE_HIT) return { type: 'end', clipId: clip.id }
+      if (Math.abs(x - x1) <= HANDLE_HIT) return { type: 'start', clipId: clip.id }
     }
-    window.addEventListener('touchmove', handleMove, { passive: false })
-    window.addEventListener('touchend', handleEnd)
+    return null
   }
 
-  function onStartHandleTouch(e) {
+  // ── Mouse events ──
+  function onMouseDown(e) {
+    if (e.button !== 0) return
     e.preventDefault()
-    e.stopPropagation()
-    attachTouchDrag((clientX) => {
-      const rect = barRef.current.getBoundingClientRect()
-      const sec = xToSec(clientX - rect.left)
-      const newStart = Math.max(0, Math.min(clip.end - 0.5, sec))
-      onSeek(newStart)
-      onChange(newStart, clip.end)
-    })
+    const rect = ref.current.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const hit = getHandleAt(x)
+
+    if (hit) {
+      markerDrag.current = hit
+      function onMove(ev) {
+        const mx = ev.clientX - rect.left
+        const sec = xToSec(mx)
+        onSeek(sec)
+        if (hit.type === 'start') {
+          onClipChange(hit.clipId, sec, null)
+        } else {
+          onClipChange(hit.clipId, null, sec)
+        }
+      }
+      function onUp() {
+        markerDrag.current = null
+        window.removeEventListener('mousemove', onMove)
+        window.removeEventListener('mouseup', onUp)
+      }
+      window.addEventListener('mousemove', onMove)
+      window.addEventListener('mouseup', onUp)
+      return
+    }
+
+    // Pan
+    const startX = e.clientX
+    const startWinStart = winStart
+    panDrag.current = true
+    function onMove(ev) {
+      const dx = ev.clientX - startX
+      const w = ref.current?.clientWidth || 1
+      const delta = -(dx / w) * winDur
+      onZoomPan(clampWindow(startWinStart + delta, startWinStart + delta + winDur))
+    }
+    function onUp() {
+      panDrag.current = null
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
   }
 
-  function onEndHandleTouch(e) {
+  function onClick(e) {
+    if (markerDrag.current || panDrag.current) return
+    const rect = ref.current.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    if (getHandleAt(x)) return
+    // click inside a clip selects it
+    for (const clip of clips) {
+      if (x >= secToX(clip.start) && x <= secToX(clip.end)) {
+        onSelectClip(clip.id)
+        return
+      }
+    }
+    onSelectClip(null)
+    onSeek(xToSec(x))
+  }
+
+  function onMouseMove(e) {
+    if (!ref.current) return
+    const rect = ref.current.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    ref.current.style.cursor = getHandleAt(x) ? 'ew-resize' : 'crosshair'
+  }
+
+  function onWheel(e) {
     e.preventDefault()
-    e.stopPropagation()
-    attachTouchDrag((clientX) => {
-      const rect = barRef.current.getBoundingClientRect()
-      const sec = xToSec(clientX - rect.left)
-      const newEnd = Math.min(duration, Math.max(clip.start + 0.5, sec))
-      onSeek(newEnd)
-      onChange(clip.start, newEnd)
-    })
+    const rect = ref.current.getBoundingClientRect()
+    const mouseX = e.clientX - rect.left
+    const mouseSec = xToSec(mouseX)
+    const factor = e.deltaY < 0 ? 1.25 : 0.8
+    const newDur = Math.max(0.5, Math.min(duration, winDur * (1 / factor)))
+    const ratio = mouseX / (ref.current?.clientWidth || 1)
+    onZoomPan(clampWindow(mouseSec - ratio * newDur, mouseSec + (1 - ratio) * newDur))
   }
 
-  function onBarTouch(e) {
-    e.preventDefault()
-    const rect = barRef.current.getBoundingClientRect()
-    const sec = xToSec(e.touches[0].clientX - rect.left)
-    // Ignore if near a handle
-    const startX = secToX(clip.start)
-    const endX = secToX(clip.end)
-    const x = e.touches[0].clientX - rect.left
-    if (Math.abs(x - startX) < 28 || Math.abs(x - endX) < 28) return
-    onSeek(sec)
-    attachTouchDrag((clientX) => {
-      const s = xToSec(clientX - rect.left)
-      onSeek(s)
-    })
+  // ── Touch events ──
+  function onTouchStart(e) {
+    if (e.touches.length === 2) {
+      // Pinch start
+      e.preventDefault()
+      const t0 = e.touches[0], t1 = e.touches[1]
+      pinch.current = {
+        dist: Math.abs(t0.clientX - t1.clientX),
+        midSec: xToSec(((t0.clientX + t1.clientX) / 2) - ref.current.getBoundingClientRect().left),
+        winStart, winEnd,
+      }
+      return
+    }
+    if (e.touches.length === 1) {
+      e.preventDefault()
+      const rect = ref.current.getBoundingClientRect()
+      const x = e.touches[0].clientX - rect.left
+      const hit = getHandleAt(x)
+
+      if (hit) {
+        function onMove(ev) {
+          const mx = ev.touches[0].clientX - rect.left
+          const sec = xToSec(mx)
+          onSeek(sec)
+          if (hit.type === 'start') onClipChange(hit.clipId, sec, null)
+          else onClipChange(hit.clipId, null, sec)
+        }
+        function onEnd() {
+          window.removeEventListener('touchmove', onMove)
+          window.removeEventListener('touchend', onEnd)
+        }
+        window.addEventListener('touchmove', onMove, { passive: false })
+        window.addEventListener('touchend', onEnd)
+        return
+      }
+
+      // Scrub / pan
+      const startX = e.touches[0].clientX
+      const startWinStart = winStart
+      function onMove(ev) {
+        if (ev.touches.length === 1) {
+          const dx = ev.touches[0].clientX - startX
+          const w = ref.current?.clientWidth || 1
+          const delta = -(dx / w) * winDur
+          onZoomPan(clampWindow(startWinStart + delta, startWinStart + delta + winDur))
+        }
+      }
+      function onEnd() {
+        window.removeEventListener('touchmove', onMove)
+        window.removeEventListener('touchend', onEnd)
+      }
+      window.addEventListener('touchmove', onMove, { passive: false })
+      window.addEventListener('touchend', onEnd)
+    }
   }
 
-  const startX = secToX(clip.start)
-  const endX = secToX(clip.end)
+  function onTouchMove(e) {
+    if (e.touches.length === 2 && pinch.current) {
+      e.preventDefault()
+      const t0 = e.touches[0], t1 = e.touches[1]
+      const newDist = Math.abs(t0.clientX - t1.clientX)
+      const scale = pinch.current.dist / newDist
+      const origDur = pinch.current.winEnd - pinch.current.winStart
+      const newDur = Math.max(0.5, Math.min(duration, origDur * scale))
+      const rect = ref.current.getBoundingClientRect()
+      const midX = ((t0.clientX + t1.clientX) / 2) - rect.left
+      const ratio = midX / (ref.current?.clientWidth || 1)
+      onZoomPan(clampWindow(
+        pinch.current.midSec - ratio * newDur,
+        pinch.current.midSec + (1 - ratio) * newDur
+      ))
+    }
+  }
+
+  // Build ticks
+  const ticks = []
+  if (duration > 0) {
+    const rawInterval = winDur / 8
+    const intervals = [0.1, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600]
+    const interval = intervals.find(i => i >= rawInterval) || 3600
+    const start = Math.ceil(winStart / interval) * interval
+    for (let t = start; t <= winEnd; t += interval) {
+      ticks.push({ t, x: secToX(t), label: formatSecs(t) })
+    }
+  }
+
   const playX = secToX(currentTime)
   const playVisible = currentTime >= winStart && currentTime <= winEnd
 
   return (
-    <div className="mobile-trim-bar" onClick={onClick}>
-      {/* Time labels */}
-      <div className="mobile-trim-times">
-        <span className="mobile-trim-t">{formatSecs(clip.start)}</span>
-        <span className="mobile-trim-dur">{formatSecs(clip.end - clip.start)}</span>
-        <span className="mobile-trim-t">{formatSecs(clip.end)}</span>
-      </div>
+    <div
+      ref={ref}
+      className="tl-track"
+      style={{ height }}
+      onMouseDown={onMouseDown}
+      onClick={onClick}
+      onMouseMove={onMouseMove}
+      onWheel={onWheel}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+    >
+      {/* Clips */}
+      {clips.map(clip => {
+        const x1 = secToX(clip.start)
+        const x2 = secToX(clip.end)
+        const w = ref.current?.clientWidth || 0
+        if (x2 < 0 || x1 > w) return null
+        const sel = clip.id === selectedClipId
+        const visW = Math.max(2, x2 - x1)
+        return (
+          <div key={clip.id} className={`tl-track-clip${sel ? ' selected' : ''}`} style={{ left: x1, width: visW }}>
+            <div className="tl-track-handle tl-track-handle-start" />
+            <div className="tl-track-handle tl-track-handle-end" />
+          </div>
+        )
+      })}
 
-      {/* Track */}
-      <div
-        className="mobile-trim-track"
-        ref={barRef}
-        onTouchStart={onBarTouch}
-      >
-        {/* Dimmed outside regions */}
-        <div className="mobile-trim-dim" style={{ left: 0, width: Math.max(0, startX) }} />
-        <div className="mobile-trim-dim" style={{ left: endX, right: 0 }} />
-
-        {/* Selected region */}
-        <div className="mobile-trim-region" style={{ left: startX, width: Math.max(0, endX - startX) }} />
-
-        {/* Start handle */}
-        <div
-          className="mobile-trim-handle mobile-trim-handle-start"
-          style={{ left: startX }}
-          onTouchStart={onStartHandleTouch}
-        >
-          <div className="mobile-trim-handle-grip" />
+      {/* Ticks */}
+      {ticks.map(({ t, x, label }) => (
+        <div key={t} className="tl-track-tick" style={{ left: x }}>
+          <div className="tl-track-tick-line" />
+          <span className="tl-track-tick-label">{label}</span>
         </div>
+      ))}
 
-        {/* End handle */}
-        <div
-          className="mobile-trim-handle mobile-trim-handle-end"
-          style={{ left: endX }}
-          onTouchStart={onEndHandleTouch}
-        >
-          <div className="mobile-trim-handle-grip" />
-        </div>
-
-        {/* Playhead */}
-        {playVisible && (
-          <div className="mobile-trim-playhead" style={{ left: playX }} />
-        )}
-
-        {/* Tick marks */}
-        {Array.from({ length: Math.floor(winDur) + 1 }, (_, i) => {
-          const sec = Math.ceil(winStart) + i
-          if (sec > winEnd) return null
-          const x = secToX(sec)
-          return <div key={sec} className="mobile-trim-tick" style={{ left: x }} />
-        })}
-      </div>
+      {/* Playhead */}
+      {playVisible && (
+        <div className="tl-track-playhead" style={{ left: playX }} />
+      )}
     </div>
   )
 }
+
+
 
 export default function SpotExporter() {
   const isMobile = useIsMobile()
@@ -181,8 +305,8 @@ export default function SpotExporter() {
   const objectUrlRef = useRef(null)
   const [videoSrc, setVideoSrc] = useState(null)
 
-  const [zoom, setZoom] = useState(1)
-  const [panOffset, setPanOffset] = useState(0)
+  const [winStart, setWinStart] = useState(0)
+  const [winEnd, setWinEnd] = useState(0)
   const [selectedClipId, setSelectedClipId] = useState(null)
   const [dragReorder, setDragReorder] = useState(null) // { fromIdx, overIdx }
 
@@ -190,35 +314,12 @@ export default function SpotExporter() {
   const [highlightFlash, setHighlightFlash] = useState(false)
 
   const videoRef = useRef(null)
-  const timelineRef = useRef(null)
   const scrubberRef = useRef(null)
-  const panDrag = useRef(null)
-  const markerDrag = useRef(null) // { type: 'clip-start'|'clip-end', clipId }
 
-  const visibleDuration = duration / zoom
-  const clampPan = useCallback((offset) => {
-    return Math.max(0, Math.min(duration - visibleDuration, offset))
-  }, [duration, visibleDuration])
-
-  const secToX = useCallback((sec) => {
-    if (!timelineRef.current || !duration) return 0
-    const w = timelineRef.current.clientWidth
-    return ((sec - panOffset) / visibleDuration) * w
-  }, [panOffset, visibleDuration])
-
-  const xToSec = useCallback((x) => {
-    if (!timelineRef.current || !duration) return 0
-    const w = timelineRef.current.clientWidth
-    return Math.max(0, Math.min(duration, panOffset + (x / w) * visibleDuration))
-  }, [panOffset, visibleDuration, duration])
-
+  // Initialize winEnd when duration loads
   useEffect(() => {
-    if (!playing) return
-    const t = currentTime
-    if (t < panOffset || t > panOffset + visibleDuration) {
-      setPanOffset(clampPan(t - visibleDuration * 0.1))
-    }
-  }, [currentTime, playing, panOffset, visibleDuration, clampPan])
+    if (duration > 0 && winEnd === 0) setWinEnd(duration)
+  }, [duration])
 
   function dropHighlight(atTime) {
     if (!duration) return
@@ -237,8 +338,8 @@ export default function SpotExporter() {
     setFileObj(null)
     setClips([])
     setExportResults([])
-    setZoom(1)
-    setPanOffset(0)
+    setWinStart(0)
+    setWinEnd(0)
     setCurrentTime(0)
     setDuration(0)
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
@@ -319,146 +420,25 @@ export default function SpotExporter() {
     setDragReorder(null)
   }
 
-  // ── Marker drag ────────────────────────────────────────────────────────────
-
-  const MARKER_HIT = 10
-
-  function getClipAtX(x) {
-    for (const clip of clips) {
-      const x1 = secToX(clip.start)
-      const x2 = secToX(clip.end)
-      if (x >= x1 && x <= x2) return clip
-    }
-    return null
-  }
-
-  function getMarkerAtX(x) {
-    for (const clip of clips) {
-      const x1 = secToX(clip.start)
-      const x2 = secToX(clip.end)
-      if (Math.abs(x - x2) <= MARKER_HIT) return { type: 'clip-end', clipId: clip.id }
-      if (Math.abs(x - x1) <= MARKER_HIT) return { type: 'clip-start', clipId: clip.id }
-    }
-    return null
-  }
+  // ── Scrubber mousedown (overview rail) ─────────────────────────────────────
 
   function onScrubberMouseDown(e) {
     if (e.button !== 0) return
     e.preventDefault()
     if (videoRef.current) videoRef.current.pause()
     const rect = scrubberRef.current.getBoundingClientRect()
-    seekTo(xToSec(e.clientX - rect.left))
-    function onMove(ev) { seekTo(xToSec(ev.clientX - rect.left)) }
-    function onUp() {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', onUp)
-    }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
-  }
-
-  function onTimelineWheel(e) {
-    e.preventDefault()
-    const rect = timelineRef.current.getBoundingClientRect()
-    const mouseX = e.clientX - rect.left
-    const mouseSec = xToSec(mouseX)
-    const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2
-    const newZoom = Math.max(1, Math.min(200, zoom * factor))
-    const newVisible = duration / newZoom
-    const newPan = clampPan(mouseSec - (mouseX / rect.width) * newVisible)
-    setZoom(newZoom)
-    setPanOffset(newPan)
-  }
-
-  function onTimelineMouseDown(e) {
-    if (e.button !== 0) return
-    const rect = timelineRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const hit = getMarkerAtX(x)
-
-    if (hit) {
-      e.stopPropagation()
-      markerDrag.current = hit
-      if (videoRef.current) videoRef.current.pause()
-
-      function onMove(ev) {
-        const mx = ev.clientX - rect.left
-        const sec = xToSec(mx)
-        seekTo(sec)
-        const d = markerDrag.current
-        if (d.type === 'clip-start') {
-          setClips(prev => prev.map(c => c.id === d.clipId
-            ? { ...c, start: Math.min(sec, c.end - 0.1) }
-            : c))
-        } else if (d.type === 'clip-end') {
-          setClips(prev => prev.map(c => c.id === d.clipId
-            ? { ...c, end: Math.max(sec, c.start + 0.1) }
-            : c))
-        }
-      }
-
-      function onUp() {
-        markerDrag.current = null
-        window.removeEventListener('mousemove', onMove)
-        window.removeEventListener('mouseup', onUp)
-      }
-      window.addEventListener('mousemove', onMove)
-      window.addEventListener('mouseup', onUp)
-      return
-    }
-
-    // Pan drag
-    const startX = e.clientX
-    const startPan = panOffset
-    panDrag.current = { startX, startPan }
-
+    const pct = (e.clientX - rect.left) / rect.width
+    seekTo(pct * duration)
     function onMove(ev) {
-      if (!panDrag.current || !timelineRef.current) return
-      const dx = ev.clientX - panDrag.current.startX
-      const w = timelineRef.current.clientWidth
-      const delta = -(dx / w) * visibleDuration
-      setPanOffset(clampPan(panDrag.current.startPan + delta))
+      const p = (ev.clientX - rect.left) / rect.width
+      seekTo(Math.max(0, Math.min(duration, p * duration)))
     }
     function onUp() {
-      panDrag.current = null
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', onUp)
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', onUp)
-  }
-
-  function onTimelineClick(e) {
-    if (panDrag.current || markerDrag.current) return
-    const rect = timelineRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    if (getMarkerAtX(x)) return
-    const clip = getClipAtX(x)
-    if (clip) {
-      selectClip(clip.id)
-      return
-    }
-    setSelectedClipId(null)
-    seekTo(xToSec(x))
-  }
-
-  function onTimelineMouseMove(e) {
-    if (!timelineRef.current) return
-    const rect = timelineRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const hit = getMarkerAtX(x)
-    timelineRef.current.style.cursor = hit ? 'ew-resize' : 'crosshair'
-  }
-
-  function buildTicks() {
-    if (!duration) return []
-    const rawInterval = visibleDuration / 8
-    const intervals = [0.1, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600]
-    const interval = intervals.find(i => i >= rawInterval) || 3600
-    const ticks = []
-    const start = Math.ceil(panOffset / interval) * interval
-    for (let t = start; t <= panOffset + visibleDuration; t += interval) ticks.push(t)
-    return ticks.map(t => ({ t, x: secToX(t), label: formatSecs(t) }))
   }
 
   useEffect(() => {
@@ -626,8 +606,6 @@ export default function SpotExporter() {
     }
   }
 
-  const ticks = buildTicks()
-  const playheadX = secToX(currentTime)
   const busy = exporting || exportingOne
 
   if (!fileObj) {
@@ -690,49 +668,104 @@ export default function SpotExporter() {
             </div>
           </div>
 
-          {/* Mobile scrubber */}
-          <div
-            className="tl-scrubber se-mobile-scrubber"
-            ref={scrubberRef}
-            onMouseDown={onScrubberMouseDown}
-            onTouchStart={e => {
-              e.preventDefault()
-              const touch = e.touches[0]
-              const rect = scrubberRef.current.getBoundingClientRect()
-              const pct = (touch.clientX - rect.left) / rect.width
-              const sec = Math.max(0, Math.min(duration, pct * duration))
-              seekTo(sec)
-              if (videoRef.current) videoRef.current.pause()
-              function onMove(ev) {
-                const t = ev.touches[0]
-                const p = (t.clientX - rect.left) / rect.width
-                seekTo(Math.max(0, Math.min(duration, p * duration)))
-              }
-              function onEnd() {
-                window.removeEventListener('touchmove', onMove)
-                window.removeEventListener('touchend', onEnd)
-              }
-              window.addEventListener('touchmove', onMove, { passive: true })
-              window.addEventListener('touchend', onEnd)
-            }}
-          >
-            {clips.map(clip => {
-              const w = scrubberRef.current?.clientWidth || 0
-              if (!duration || !w) return null
-              const x1 = (clip.start / duration) * w
-              const x2 = (clip.end / duration) * w
-              return (
-                <div key={clip.id} className="tl-scrubber-clip" style={{ left: x1, width: Math.max(2, x2 - x1) }} />
-              )
-            })}
-            {duration > 0 && (() => {
-              const w = scrubberRef.current?.clientWidth || 300
-              const x = (currentTime / duration) * w
-              return <>
-                <div className="tl-scrubber-line" style={{ left: x }} />
-                <div className="tl-scrubber-head" style={{ left: x }} />
-              </>
-            })()}
+          {/* Overview scrubber + zoomable timeline */}
+          <div className="timeline-wrapper">
+            <div
+              className="tl-scrubber se-mobile-scrubber"
+              ref={scrubberRef}
+              onMouseDown={onScrubberMouseDown}
+              onTouchStart={e => {
+                e.preventDefault()
+                const rect = scrubberRef.current.getBoundingClientRect()
+                const pct = (e.touches[0].clientX - rect.left) / rect.width
+                seekTo(Math.max(0, Math.min(duration, pct * duration)))
+                if (videoRef.current) videoRef.current.pause()
+                function onMove(ev) {
+                  const p = (ev.touches[0].clientX - rect.left) / rect.width
+                  seekTo(Math.max(0, Math.min(duration, p * duration)))
+                }
+                function onEnd() {
+                  window.removeEventListener('touchmove', onMove)
+                  window.removeEventListener('touchend', onEnd)
+                }
+                window.addEventListener('touchmove', onMove, { passive: true })
+                window.addEventListener('touchend', onEnd)
+              }}
+            >
+              {clips.map(clip => {
+                const w = scrubberRef.current?.clientWidth || 0
+                if (!duration || !w) return null
+                const x1 = (clip.start / duration) * w
+                const x2 = (clip.end / duration) * w
+                return <div key={clip.id} className="tl-scrubber-clip" style={{ left: x1, width: Math.max(2, x2 - x1) }} />
+              })}
+              {duration > 0 && (() => {
+                const w = scrubberRef.current?.clientWidth || 300
+                const x = (currentTime / duration) * w
+                return <>
+                  <div className="tl-scrubber-line" style={{ left: x }} />
+                  <div className="tl-scrubber-head" style={{ left: x }} />
+                </>
+              })()}
+            </div>
+
+            <TimelineTrack
+              duration={duration}
+              winStart={winStart}
+              winEnd={winEnd === 0 ? duration : winEnd}
+              clips={clips}
+              selectedClipId={selectedClipId}
+              currentTime={currentTime}
+              onSeek={seekTo}
+              onClipChange={(id, start, end) => {
+                setClips(prev => prev.map(c => {
+                  if (c.id !== id) return c
+                  return {
+                    ...c,
+                    start: start !== null ? Math.max(0, Math.min(c.end - 0.1, start)) : c.start,
+                    end: end !== null ? Math.min(duration, Math.max(c.start + 0.1, end)) : c.end,
+                  }
+                }))
+              }}
+              onSelectClip={(id) => {
+                if (id === null) { setSelectedClipId(null); return }
+                selectClip(id)
+              }}
+              onZoomPan={({ newWinStart, newWinEnd }) => {
+                setWinStart(newWinStart)
+                setWinEnd(newWinEnd)
+              }}
+              height={72}
+            />
+          </div>
+
+          <div className="tl-zoom-bar">
+            <svg className="tl-zoom-icon" viewBox="0 0 20 14" fill="none">
+              <rect x="0.5" y="0.5" width="19" height="13" rx="2" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="5" y1="0.5" x2="5" y2="13.5" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="15" y1="0.5" x2="15" y2="13.5" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="0" y1="7" x2="20" y2="7" stroke="currentColor" strokeWidth="1.2"/>
+            </svg>
+            <input
+              type="range"
+              className="tl-zoom-slider"
+              min={1}
+              max={100}
+              step={0.1}
+              value={duration > 0 ? Math.round((duration / Math.max(0.01, (winEnd === 0 ? duration : winEnd) - winStart)) * 100) / 100 : 1}
+              onChange={e => {
+                if (!duration) return
+                const zoom = parseFloat(e.target.value)
+                const newDur = duration / zoom
+                const mid = winStart + ((winEnd === 0 ? duration : winEnd) - winStart) / 2
+                const ns = Math.max(0, Math.min(duration - newDur, mid - newDur / 2))
+                setWinStart(ns)
+                setWinEnd(Math.min(duration, ns + newDur))
+              }}
+            />
+            <span className="tl-zoom-pct">
+              {duration > 0 ? `${Math.round((duration / Math.max(0.01, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
+            </span>
           </div>
 
           {/* Big highlight button */}
@@ -763,14 +796,12 @@ export default function SpotExporter() {
           ) : (
             clips.map((clip, idx) => {
               const result = exportResults.find(r => r.index === idx)
-              const expanded = clip.id === selectedClipId
               return (
                 <div
                   key={clip.id}
-                  className={`clip-row clip-row-mobile${expanded ? ' selected' : ''}${result ? (result.ok ? ' exported' : ' export-err') : ''}`}
+                  className={`clip-row clip-row-mobile${clip.id === selectedClipId ? ' selected' : ''}${result ? (result.ok ? ' exported' : ' export-err') : ''}`}
                   onClick={() => selectClip(clip.id)}
                 >
-                  {/* Summary row */}
                   <div className="clip-row-summary">
                     <span className="clip-num">{idx + 1}</span>
                     <input
@@ -784,18 +815,6 @@ export default function SpotExporter() {
                     {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
                     <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }}>×</button>
                   </div>
-
-                  {/* Trim controls — zoomed trim bar when expanded */}
-                  {expanded && (
-                    <MobileTrimBar
-                      clip={clip}
-                      duration={duration}
-                      currentTime={currentTime}
-                      onSeek={seekTo}
-                      onChange={(start, end) => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, start, end } : c))}
-                      onClick={e => e.stopPropagation()}
-                    />
-                  )}
                 </div>
               )
             })
@@ -875,7 +894,7 @@ export default function SpotExporter() {
             </button>
           </div>
 
-          {/* Timeline */}
+          {/* Overview scrubber */}
           <div className="timeline-wrapper">
             <div
               className="tl-scrubber"
@@ -895,49 +914,73 @@ export default function SpotExporter() {
                   />
                 )
               })}
-              <div className="tl-scrubber-line" style={{ left: playheadX }} />
-              <div className="tl-scrubber-head" style={{ left: playheadX }} />
+              {duration > 0 && (() => {
+                const w = scrubberRef.current?.clientWidth || 300
+                const x = (currentTime / duration) * w
+                return <>
+                  <div className="tl-scrubber-line" style={{ left: x }} />
+                  <div className="tl-scrubber-head" style={{ left: x }} />
+                </>
+              })()}
             </div>
 
-            <div
-              className="timeline"
-              ref={timelineRef}
-              onWheel={onTimelineWheel}
-              onMouseDown={onTimelineMouseDown}
-              onClick={onTimelineClick}
-              onMouseMove={onTimelineMouseMove}
-            >
-              {clips.map(clip => {
-                const x1 = secToX(clip.start)
-                const x2 = secToX(clip.end)
-                const w = timelineRef.current?.clientWidth || 0
-                if (x2 < 0 || x1 > w) return null
-                const selected = clip.id === selectedClipId
-                return (
-                  <div
-                    key={clip.id}
-                    className={`tl-clip${selected ? ' selected' : ''}`}
-                    style={{ left: x1, width: Math.max(2, x2 - x1) }}
-                  >
-                    <div className="tl-clip-handle tl-clip-handle-start" />
-                    <div className="tl-clip-handle tl-clip-handle-end" />
-                  </div>
-                )
-              })}
-              {ticks.map(({ t, x, label }) => (
-                <div key={t} className="tl-tick" style={{ left: x }}>
-                  <div className="tl-tick-line" />
-                  <span className="tl-tick-label">{label}</span>
-                </div>
-              ))}
-              <div className="tl-playhead" style={{ left: playheadX }}>
-                <div className="tl-playhead-line" />
-              </div>
-            </div>
+            <TimelineTrack
+              duration={duration}
+              winStart={winStart}
+              winEnd={winEnd === 0 ? duration : winEnd}
+              clips={clips}
+              selectedClipId={selectedClipId}
+              currentTime={currentTime}
+              onSeek={seekTo}
+              onClipChange={(id, start, end) => {
+                setClips(prev => prev.map(c => {
+                  if (c.id !== id) return c
+                  return {
+                    ...c,
+                    start: start !== null ? Math.max(0, Math.min(c.end - 0.1, start)) : c.start,
+                    end: end !== null ? Math.min(duration, Math.max(c.start + 0.1, end)) : c.end,
+                  }
+                }))
+              }}
+              onSelectClip={(id) => {
+                if (id === null) { setSelectedClipId(null); return }
+                selectClip(id)
+              }}
+              onZoomPan={({ newWinStart, newWinEnd }) => {
+                setWinStart(newWinStart)
+                setWinEnd(newWinEnd)
+              }}
+              height={72}
+            />
           </div>
 
-          <div className="tl-hint">
-            Scroll to zoom · Drag to pan · <kbd>H</kbd> highlight ±5s · <kbd>Delete</kbd> remove · drag edges to trim
+          <div className="tl-zoom-bar">
+            <svg className="tl-zoom-icon" viewBox="0 0 20 14" fill="none">
+              <rect x="0.5" y="0.5" width="19" height="13" rx="2" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="5" y1="0.5" x2="5" y2="13.5" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="15" y1="0.5" x2="15" y2="13.5" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="0" y1="7" x2="20" y2="7" stroke="currentColor" strokeWidth="1.2"/>
+            </svg>
+            <input
+              type="range"
+              className="tl-zoom-slider"
+              min={1}
+              max={100}
+              step={0.1}
+              value={duration > 0 ? Math.round((duration / Math.max(0.01, (winEnd === 0 ? duration : winEnd) - winStart)) * 100) / 100 : 1}
+              onChange={e => {
+                if (!duration) return
+                const zoom = parseFloat(e.target.value)
+                const newDur = duration / zoom
+                const mid = winStart + ((winEnd === 0 ? duration : winEnd) - winStart) / 2
+                const ns = Math.max(0, Math.min(duration - newDur, mid - newDur / 2))
+                setWinStart(ns)
+                setWinEnd(Math.min(duration, ns + newDur))
+              }}
+            />
+            <span className="tl-zoom-pct">
+              {duration > 0 ? `${Math.round((duration / Math.max(0.01, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
+            </span>
           </div>
         </div>
       </div>
