@@ -615,24 +615,47 @@ export default function SpotExporter() {
           ) : (
             clips.map((clip, idx) => {
               const result = exportResults.find(r => r.index === idx)
-              const selected = clip.id === selectedClipId
+              const expanded = clip.id === selectedClipId
               return (
                 <div
                   key={clip.id}
-                  className={`clip-row${selected ? ' selected' : ''}${result ? (result.ok ? ' exported' : ' export-err') : ''}`}
+                  className={`clip-row clip-row-mobile${expanded ? ' selected' : ''}${result ? (result.ok ? ' exported' : ' export-err') : ''}`}
                   onClick={() => selectClip(clip.id)}
                 >
-                  <span className="clip-num">{idx + 1}</span>
-                  <input
-                    className="clip-label-input"
-                    value={clip.name}
-                    onChange={e => renameClip(clip.id, e.target.value)}
-                    onClick={e => e.stopPropagation()}
-                    placeholder={`clip ${idx + 1}`}
-                  />
-                  <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
-                  {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
-                  <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }}>×</button>
+                  {/* Summary row */}
+                  <div className="clip-row-summary">
+                    <span className="clip-num">{idx + 1}</span>
+                    <input
+                      className="clip-label-input"
+                      value={clip.name}
+                      onChange={e => renameClip(clip.id, e.target.value)}
+                      onClick={e => e.stopPropagation()}
+                      placeholder={`clip ${idx + 1}`}
+                    />
+                    <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
+                    {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
+                    <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }}>×</button>
+                  </div>
+
+                  {/* Trim controls — only when expanded */}
+                  {expanded && (
+                    <div className="clip-trim-panel" onClick={e => e.stopPropagation()}>
+                      <div className="clip-trim-row">
+                        <span className="clip-trim-label">Start</span>
+                        <button className="clip-trim-btn" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, start: Math.max(0, c.start - 1) } : c))}>−1s</button>
+                        <span className="clip-trim-time">{formatSecs(clip.start)}</span>
+                        <button className="clip-trim-btn" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, start: Math.min(c.end - 0.5, c.start + 1) } : c))}>+1s</button>
+                        <button className="clip-trim-set" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, start: currentTime } : c))}>Set to now</button>
+                      </div>
+                      <div className="clip-trim-row">
+                        <span className="clip-trim-label">End</span>
+                        <button className="clip-trim-btn" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, end: Math.max(c.start + 0.5, c.end - 1) } : c))}>−1s</button>
+                        <span className="clip-trim-time">{formatSecs(clip.end)}</span>
+                        <button className="clip-trim-btn" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, end: Math.min(duration, c.end + 1) } : c))}>+1s</button>
+                        <button className="clip-trim-set" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, end: currentTime } : c))}>Set to now</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )
             })

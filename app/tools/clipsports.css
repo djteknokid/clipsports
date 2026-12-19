@@ -835,3 +835,86 @@ header p {
     padding-bottom: 8px;
   }
 }
+
+/* ── Mobile clip trim panel ─────────────────────────────────────────────── */
+
+.clip-row-mobile {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+
+.clip-row-mobile .clip-row-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.clip-trim-panel {
+  border-top: 1px solid var(--border);
+  background: #f9fafb;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.clip-trim-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clip-trim-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  width: 32px;
+  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.clip-trim-time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  min-width: 48px;
+  text-align: center;
+}
+
+.clip-trim-btn {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+}
+
+.clip-trim-btn:active {
+  background: var(--surface);
+}
+
+.clip-trim-set {
+  background: none;
+  border: none;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 4px;
+  cursor: pointer;
+  font-family: inherit;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.clip-trim-set:active {
+  opacity: 0.7;
+}
