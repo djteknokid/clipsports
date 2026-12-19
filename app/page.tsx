@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import "./tools/clipsports.css";
-import AdSlot from "./tools/AdSlot";
 import InterstitialAd from "./tools/InterstitialAd";
 
 const TOOLS = [
@@ -102,11 +101,6 @@ export default function Home() {
           ))}
         </section>
 
-        {/* 300×250 rectangle ad — after tools grid */}
-        <div className="lp-ad-rectangle">
-          <AdSlot format="rectangle" />
-        </div>
-
         {/* Privacy */}
         <section className="lp-privacy" id="about">
           <h2 className="lp-privacy-h2">Your footage. Your device.</h2>
@@ -121,11 +115,6 @@ export default function Home() {
         <span>© 2026 ClipSports</span>
         <span>Made for sports parents and athletes.</span>
       </footer>
-
-      {/* Sticky 320×50 bottom banner */}
-      <div className="lp-ad-banner-sticky">
-        <AdSlot format="banner" />
-      </div>
 
     </div>
   );

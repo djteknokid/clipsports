@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { getFFmpeg, fetchFile } from './ffmpeg'
-import InterstitialAd from './InterstitialAd'
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(false)
@@ -314,8 +313,6 @@ export default function SpotExporter() {
   const [loading, setLoading] = useState(false)
   const [editingClipId, setEditingClipId] = useState(null)
   const dragReorder = null
-  // exportAd: tracks whether the interstitial has been dismissed this export session
-  const [exportAd, setExportAd] = useState(false)
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
@@ -520,7 +517,6 @@ export default function SpotExporter() {
     const handle = isMobile ? null : (dirHandle || await pickFolder())
     if (!isMobile && !handle) return
     setExporting(true)
-    setExportAd(false)
     setExportResults([])
     setFfmpegProgress(0)
     setFfmpegStatus('Loading ffmpeg…')
@@ -567,7 +563,6 @@ export default function SpotExporter() {
     const handle = isMobile ? null : (dirHandle || await pickFolder())
     if (!isMobile && !handle) return
     setExportingOne(true)
-    setExportAd(false)
     setFfmpegProgress(0)
     setFfmpegStatus('Loading ffmpeg…')
     try {
@@ -816,9 +811,6 @@ export default function SpotExporter() {
 
   return (
     <div className={`spot-exporter${maximized ? ' maximized' : ''}`}>
-
-      {/* Export interstitial ad — shown while ffmpeg loads, dismissed by user */}
-      {busy && !exportAd && <InterstitialAd onDone={() => setExportAd(true)} />}
 
       {/* ── Left: video + controls ── */}
       <div className="se-main">
