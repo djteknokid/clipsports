@@ -13,7 +13,7 @@ const TOOLS = [
     id: "download",
     name: "YouTube Downloader",
     headline: "Download your game footage from YouTube and Google Drive.",
-    description: "Paste a YouTube or Google Drive link and save the video directly to your device.",
+    description: "Paste a YouTube or Google Drive link and save your game footage.",
     cta: "Download Video",
     icon: (
       <svg viewBox="0 0 24 24" fill="none">
@@ -28,7 +28,7 @@ const TOOLS = [
     id: "clip",
     name: "Clip Extractor",
     headline: "The easiest way to clip sports highlights. For free.",
-    description: "Watch your game, mark multiple highlights, and export them all at once.",
+    description: "Mark multiple highlights while watching a game. Export them all at once.",
     cta: "Extract Clips",
     icon: (
       <svg viewBox="0 0 24 24" fill="none">
@@ -45,7 +45,7 @@ const TOOLS = [
     id: "merge",
     name: "Video Merger",
     headline: "Turn your favorite plays into one highlight reel.",
-    description: "Combine multiple video clips into a single video.",
+    description: "Combine your favorite clips into one highlight reel.",
     cta: "Merge Videos",
     icon: (
       <svg viewBox="0 0 24 24" fill="none">
@@ -102,10 +102,10 @@ export default function Home() {
         <section className="lp-hero">
           <h1 className="lp-hero-h1">
             Free Sports Video Tools.<br />
-            <span className="lp-blue">No Upload. No Account.</span>
+            <span className="lp-blue">No Uploads. No Account.</span>
           </h1>
           <p className="lp-hero-desc">
-            No uploads. No downloads. No account. All free — runs entirely in your browser.
+            Download game footage, clip highlights, and create highlight reels — right in your browser.
           </p>
         </section>
 
