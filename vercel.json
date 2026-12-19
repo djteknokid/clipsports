@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "app/api/ytdl/download/route.ts": {
+      "maxDuration": 300
+    }
+  }
+}

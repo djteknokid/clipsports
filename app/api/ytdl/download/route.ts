@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { spawn, execSync } from "child_process";
-import { createReadStream, unlinkSync, existsSync } from "fs";
+import { createReadStream, unlinkSync, existsSync, chmodSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { randomUUID } from "crypto";
@@ -12,6 +12,17 @@ const QUALITY_MAP: Record<string, string> = {
   "360":  "bestvideo[height<=360][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=360]+bestaudio/best[height<=360]",
 };
 
+function getYtDlpPath(): string {
+  // In production (Vercel), use the bundled Linux binary from the project root
+  const bundled = join(process.cwd(), "bin", "yt-dlp");
+  if (existsSync(bundled)) {
+    try { chmodSync(bundled, 0o755); } catch {}
+    return bundled;
+  }
+  // Fallback to system yt-dlp (local dev)
+  return "yt-dlp";
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const url = searchParams.get("url");
@@ -20,13 +31,13 @@ export async function GET(req: NextRequest) {
 
   if (!url) return NextResponse.json({ error: "URL required" }, { status: 400 });
 
+  const ytdlp = getYtDlpPath();
   const safeUrl = url.replace(/"/g, "");
   const format = mode === "audio" ? "bestaudio" : (QUALITY_MAP[quality] || QUALITY_MAP["720"]);
 
-  // Get title for filename
   let title = "video";
   try {
-    title = execSync(`yt-dlp --get-title -- "${safeUrl}"`, { timeout: 15000 })
+    title = execSync(`"${ytdlp}" --get-title -- "${safeUrl}"`, { timeout: 15000 })
       .toString().trim().replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "video";
   } catch { /* use default */ }
 
@@ -34,7 +45,6 @@ export async function GET(req: NextRequest) {
   const filename = `${title}.${ext}`;
   const tmpPath = join(tmpdir(), `clipsports-${randomUUID()}.${ext}`);
 
-  // Download to temp file so yt-dlp can mux video+audio properly
   await new Promise<void>((resolve, reject) => {
     const args = [
       "-f", format,
@@ -47,7 +57,7 @@ export async function GET(req: NextRequest) {
     if (mode === "audio") {
       args.splice(args.indexOf("--merge-output-format"), 2);
     }
-    const proc = spawn("yt-dlp", args);
+    const proc = spawn(ytdlp, args);
     proc.stderr.on("data", (d) => console.error("yt-dlp:", d.toString()));
     proc.on("close", (code) => code === 0 ? resolve() : reject(new Error(`yt-dlp exited ${code}`)));
     proc.on("error", reject);
@@ -57,7 +67,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Download failed" }, { status: 500 });
   }
 
-  // Stream the file back then delete it
   const fileStream = createReadStream(tmpPath);
   const webStream = new ReadableStream({
     start(controller) {
