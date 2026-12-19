@@ -285,6 +285,110 @@ header p {
   * { transition: none !important; }
 }
 
+/* ── Ad slots ───────────────────────────────────────────────────────────── */
+
+.ad-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f0f1f3;
+  border: 1px dashed #d1d5db;
+  border-radius: 6px;
+  position: relative;
+}
+.ad-slot-label {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #adb5bd;
+  text-transform: uppercase;
+}
+.ad-slot-banner  { width: 320px; height: 50px; }
+.ad-slot-rectangle { width: 300px; height: 250px; }
+
+/* Landing page — rectangle between tools and privacy */
+.lp-ad-rectangle {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0 8px;
+}
+
+/* Landing page — sticky bottom banner */
+.lp-ad-banner-sticky {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 env(safe-area-inset-bottom, 0px);
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid #e4e7ec;
+  z-index: 100;
+}
+
+/* Make room for the sticky banner so footer isn't hidden */
+.lp-body { padding-bottom: 80px; }
+
+/* ── Interstitial ───────────────────────────────────────────────────────── */
+
+.interstitial-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.interstitial-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+}
+.interstitial-ad-area {
+  width: 300px;
+  height: 250px;
+  background: #f0f1f3;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: #adb5bd;
+  font-size: 13px;
+}
+.interstitial-skip {
+  min-width: 140px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: none;
+  background: #111318;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.interstitial-skip:disabled {
+  background: #e4e7ec;
+  color: #9ca3af;
+  cursor: default;
+}
+
 
 
 .hub-header {

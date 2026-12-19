@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { getFFmpeg, fetchFile } from './ffmpeg'
+import InterstitialAd from './InterstitialAd'
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(false)
@@ -313,6 +314,8 @@ export default function SpotExporter() {
   const [loading, setLoading] = useState(false)
   const [editingClipId, setEditingClipId] = useState(null)
   const dragReorder = null
+  // exportAd: null | 'all' | 'one' — queues which export to run after the interstitial
+  const [exportAd, setExportAd] = useState(null)
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
@@ -608,6 +611,15 @@ export default function SpotExporter() {
 
   const busy = exporting || exportingOne
 
+  function requestExportAll() { setExportAd('all') }
+  function requestExportAsOne() { setExportAd('one') }
+  function onExportAdDone() {
+    const type = exportAd
+    setExportAd(null)
+    if (type === 'all') exportAll()
+    else if (type === 'one') exportAsOne()
+  }
+
   if (!fileObj) {
     return (
       <div
@@ -793,10 +805,10 @@ export default function SpotExporter() {
 
           {clips.length > 0 && (
             <div className="clip-actions">
-              <button className="btn-primary export-btn" disabled={busy} onClick={exportAsOne}>
+              <button className="btn-primary export-btn" disabled={busy} onClick={requestExportAsOne}>
                 {exportingOne ? ffmpegStatus || 'Merging…' : 'Export as one clip'}
               </button>
-              <button className="btn-ghost export-btn" disabled={busy} onClick={exportAll}>
+              <button className="btn-ghost export-btn" disabled={busy} onClick={requestExportAll}>
                 {exporting ? ffmpegStatus || 'Exporting…' : `Export ${clips.length} separately`}
               </button>
             </div>
@@ -808,6 +820,9 @@ export default function SpotExporter() {
 
   return (
     <div className={`spot-exporter${maximized ? ' maximized' : ''}`}>
+
+      {/* Export interstitial ad */}
+      {exportAd && <InterstitialAd onDone={onExportAdDone} />}
 
       {/* ── Left: video + controls ── */}
       <div className="se-main">
@@ -1001,10 +1016,10 @@ export default function SpotExporter() {
 
           {clips.length > 0 && (
             <div className="clip-actions">
-              <button className="btn-primary export-btn" disabled={busy || clips.length === 0} onClick={exportAsOne}>
+              <button className="btn-primary export-btn" disabled={busy || clips.length === 0} onClick={requestExportAsOne}>
                 {exportingOne ? ffmpegStatus || 'Merging…' : 'Export as one clip'}
               </button>
-              <button className="btn-ghost export-btn" disabled={busy || clips.length === 0} onClick={exportAll}>
+              <button className="btn-ghost export-btn" disabled={busy || clips.length === 0} onClick={requestExportAll}>
                 {exporting ? ffmpegStatus || 'Exporting…' : `Export ${clips.length} separately`}
               </button>
             </div>

@@ -1,5 +1,11 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import "./tools/clipsports.css";
+import AdSlot from "./tools/AdSlot";
+import InterstitialAd from "./tools/InterstitialAd";
 
 const TOOLS = [
   {
@@ -35,8 +41,24 @@ const TOOLS = [
 ];
 
 export default function Home() {
+  const router = useRouter();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  function handleToolClick(e: React.MouseEvent, href: string) {
+    e.preventDefault();
+    setPendingHref(href);
+  }
+
+  function onInterstitialDone() {
+    if (pendingHref) router.push(pendingHref);
+    setPendingHref(null);
+  }
+
   return (
     <div className="lp-body">
+
+      {/* Interstitial — shown when user clicks a tool */}
+      {pendingHref && <InterstitialAd onDone={onInterstitialDone} />}
 
       {/* Header */}
       <header className="lp-header lp-container">
@@ -69,15 +91,21 @@ export default function Home() {
               <h2 className="lp-tool-name">{t.name}</h2>
               <p className={`lp-tool-headline${t.featured ? " featured" : ""}`}>{t.headline}</p>
               <p className="lp-tool-desc">{t.description}</p>
-              <Link
+              <a
                 href={t.href}
                 className={`lp-btn lp-tool-btn ${t.featured ? "lp-btn-primary" : "lp-btn-outline"}`}
+                onClick={(e) => handleToolClick(e, t.href)}
               >
                 {t.cta} <span>→</span>
-              </Link>
+              </a>
             </article>
           ))}
         </section>
+
+        {/* 300×250 rectangle ad — after tools grid */}
+        <div className="lp-ad-rectangle">
+          <AdSlot format="rectangle" />
+        </div>
 
         {/* Privacy */}
         <section className="lp-privacy" id="about">
@@ -93,6 +121,11 @@ export default function Home() {
         <span>© 2026 ClipSports</span>
         <span>Made for sports parents and athletes.</span>
       </footer>
+
+      {/* Sticky 320×50 bottom banner */}
+      <div className="lp-ad-banner-sticky">
+        <AdSlot format="banner" />
+      </div>
 
     </div>
   );
