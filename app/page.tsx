@@ -102,10 +102,10 @@ export default function Home() {
         <section className="lp-hero">
           <h1 className="lp-hero-h1">
             Free Sports Video Tools.<br />
-            <span className="lp-blue">Made Simple.</span>
+            <span className="lp-blue">No Upload. No Account.</span>
           </h1>
           <p className="lp-hero-desc">
-            Download game footage, capture highlights, and create highlight reels.
+            No uploads. No downloads. No account. All free — runs entirely in your browser.
           </p>
         </section>
 
