@@ -46,7 +46,7 @@ export default function VideoDownloader() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="error" style={{ background: '#1a1200', borderColor: '#554400', color: '#ccaa44', display: 'block' }}>
+      <div className="error" style={{ background: '#fffbeb', borderColor: '#fde68a', color: '#92400e', display: 'block' }}>
         Works with YouTube, Google Drive shared links, and most video URLs.
       </div>
 
