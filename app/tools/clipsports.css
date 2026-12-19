@@ -129,7 +129,6 @@ header p {
   justify-content: center;
   gap: 12px;
   padding: 13px 20px;
-  min-height: 46px;
   border: 1px solid transparent;
   border-radius: 8px;
   font-size: 15px;
@@ -138,6 +137,7 @@ header p {
   transition: background 0.15s;
   font-family: inherit;
   text-decoration: none;
+  box-sizing: border-box;
 }
 .lp-btn-primary { background: var(--blue); color: #fff; }
 .lp-btn-primary:hover { background: var(--blue-hover); }
@@ -181,6 +181,7 @@ header p {
   border-radius: 16px;
   transition: border-color 0.15s, background 0.15s;
   text-align: left;
+  justify-content: flex-start;
 }
 .lp-tool-card:hover { border-color: var(--blue); }
 .lp-tool-card.featured {
@@ -233,7 +234,9 @@ header p {
   width: 100%;
   margin-top: auto;
   flex-shrink: 0;
-  max-height: 46px;
+  height: 46px;
+  align-self: flex-end;
+  box-sizing: border-box;
 }
 .lp-tool-btn span { font-size: 20px; }
 
