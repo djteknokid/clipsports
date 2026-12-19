@@ -314,8 +314,8 @@ export default function SpotExporter() {
   const [loading, setLoading] = useState(false)
   const [editingClipId, setEditingClipId] = useState(null)
   const dragReorder = null
-  // exportAd: null | 'all' | 'one' — queues which export to run after the interstitial
-  const [exportAd, setExportAd] = useState(null)
+  // exportAd: tracks whether the interstitial has been dismissed this export session
+  const [exportAd, setExportAd] = useState(false)
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
@@ -520,6 +520,7 @@ export default function SpotExporter() {
     const handle = isMobile ? null : (dirHandle || await pickFolder())
     if (!isMobile && !handle) return
     setExporting(true)
+    setExportAd(false)
     setExportResults([])
     setFfmpegProgress(0)
     setFfmpegStatus('Loading ffmpeg…')
@@ -566,6 +567,7 @@ export default function SpotExporter() {
     const handle = isMobile ? null : (dirHandle || await pickFolder())
     if (!isMobile && !handle) return
     setExportingOne(true)
+    setExportAd(false)
     setFfmpegProgress(0)
     setFfmpegStatus('Loading ffmpeg…')
     try {
@@ -611,14 +613,8 @@ export default function SpotExporter() {
 
   const busy = exporting || exportingOne
 
-  function requestExportAll() { setExportAd('all') }
-  function requestExportAsOne() { setExportAd('one') }
-  function onExportAdDone() {
-    const type = exportAd
-    setExportAd(null)
-    if (type === 'all') exportAll()
-    else if (type === 'one') exportAsOne()
-  }
+  function requestExportAll() { exportAll() }
+  function requestExportAsOne() { exportAsOne() }
 
   if (!fileObj) {
     return (
@@ -821,8 +817,8 @@ export default function SpotExporter() {
   return (
     <div className={`spot-exporter${maximized ? ' maximized' : ''}`}>
 
-      {/* Export interstitial ad */}
-      {exportAd && <InterstitialAd onDone={onExportAdDone} />}
+      {/* Export interstitial ad — shown while ffmpeg loads, dismissed by user */}
+      {busy && !exportAd && <InterstitialAd onDone={() => setExportAd(true)} />}
 
       {/* ── Left: video + controls ── */}
       <div className="se-main">
