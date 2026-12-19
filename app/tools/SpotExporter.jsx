@@ -334,9 +334,9 @@ export default function SpotExporter() {
     if (end - start < 0.5) return
     const id = Date.now()
     setClips(prev => [...prev, { id, name: '', start, end, pin: atTime }])
-    // flash
     setHighlightFlash(true)
     setTimeout(() => setHighlightFlash(false), 300)
+    if (typeof gtag !== 'undefined') gtag('event', 'highlight_added', { clip_count: clips.length + 1 })
   }
 
   function loadFile(file) {
@@ -518,6 +518,7 @@ export default function SpotExporter() {
     if (!isMobile && !handle) return
     setExporting(true)
     setExportResults([])
+    if (typeof gtag !== 'undefined') gtag('event', 'export_started', { export_type: 'separate', clip_count: clips.length })
     setFfmpegProgress(0)
     setFfmpegStatus('Loading ffmpeg…')
     try {
@@ -563,6 +564,7 @@ export default function SpotExporter() {
     const handle = isMobile ? null : (dirHandle || await pickFolder())
     if (!isMobile && !handle) return
     setExportingOne(true)
+    if (typeof gtag !== 'undefined') gtag('event', 'export_started', { export_type: 'merged', clip_count: clips.length })
     setFfmpegProgress(0)
     setFfmpegStatus('Loading ffmpeg…')
     try {
