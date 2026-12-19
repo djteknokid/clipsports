@@ -308,17 +308,19 @@ export default function SpotExporter() {
   const [winStart, setWinStart] = useState(0)
   const [winEnd, setWinEnd] = useState(0)
   const [selectedClipId, setSelectedClipId] = useState(null)
-  const [dragReorder, setDragReorder] = useState(null) // { fromIdx, overIdx }
+  const [loading, setLoading] = useState(false)
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
 
   const videoRef = useRef(null)
-  const scrubberRef = useRef(null)
 
-  // Initialize winEnd when duration loads
+  // Initialize window to first 60s (or full duration if shorter)
   useEffect(() => {
-    if (duration > 0 && winEnd === 0) setWinEnd(duration)
+    if (duration > 0 && winEnd === 0) {
+      setWinStart(0)
+      setWinEnd(Math.min(60, duration))
+    }
   }, [duration])
 
   function dropHighlight(atTime) {
@@ -335,6 +337,7 @@ export default function SpotExporter() {
 
   function loadFile(file) {
     if (!file) return
+    setLoading(false)
     setFileObj(null)
     setClips([])
     setExportResults([])
@@ -359,7 +362,10 @@ export default function SpotExporter() {
 
   function onFileInput(e) {
     const file = e.target.files[0]
-    if (file) loadFile(file)
+    if (!file) return
+    setLoading(true)
+    // yield to browser to paint the loading state before the file read blocks
+    setTimeout(() => loadFile(file), 0)
   }
 
   function togglePlay() {
@@ -418,27 +424,6 @@ export default function SpotExporter() {
 
   function onRowDragEnd() {
     setDragReorder(null)
-  }
-
-  // ── Scrubber mousedown (overview rail) ─────────────────────────────────────
-
-  function onScrubberMouseDown(e) {
-    if (e.button !== 0) return
-    e.preventDefault()
-    if (videoRef.current) videoRef.current.pause()
-    const rect = scrubberRef.current.getBoundingClientRect()
-    const pct = (e.clientX - rect.left) / rect.width
-    seekTo(pct * duration)
-    function onMove(ev) {
-      const p = (ev.clientX - rect.left) / rect.width
-      seekTo(Math.max(0, Math.min(duration, p * duration)))
-    }
-    function onUp() {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', onUp)
-    }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
   }
 
   useEffect(() => {
@@ -616,15 +601,23 @@ export default function SpotExporter() {
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
       >
-        <div className="drop-zone-inner">
-          <div className="drop-icon">🎬</div>
-          <p className="drop-title">Drop a video file here</p>
-          <p className="drop-sub">MP4 · MOV · MKV — stays on your device</p>
-          <label className="btn-primary drop-browse">
-            {isMobile ? 'Choose video' : 'Browse…'}
-            <input type="file" accept="video/*" style={{ display: 'none' }} onChange={onFileInput} />
-          </label>
-        </div>
+        {loading ? (
+          <div className="drop-zone-inner">
+            <div className="drop-loading-spinner" />
+            <p className="drop-title">Loading video…</p>
+            <p className="drop-sub">Reading from your library</p>
+          </div>
+        ) : (
+          <div className="drop-zone-inner">
+            <div className="drop-icon">🎬</div>
+            <p className="drop-title">Drop a video file here</p>
+            <p className="drop-sub">MP4 · MOV · MKV — stays on your device</p>
+            <label className="btn-primary drop-browse">
+              {isMobile ? 'Choose video' : 'Browse…'}
+              <input type="file" accept="video/*" style={{ display: 'none' }} onChange={onFileInput} />
+            </label>
+          </div>
+        )}
       </div>
     )
   }
@@ -668,47 +661,8 @@ export default function SpotExporter() {
             </div>
           </div>
 
-          {/* Overview scrubber + zoomable timeline */}
+          {/* Zoomable timeline */}
           <div className="timeline-wrapper">
-            <div
-              className="tl-scrubber se-mobile-scrubber"
-              ref={scrubberRef}
-              onMouseDown={onScrubberMouseDown}
-              onTouchStart={e => {
-                e.preventDefault()
-                const rect = scrubberRef.current.getBoundingClientRect()
-                const pct = (e.touches[0].clientX - rect.left) / rect.width
-                seekTo(Math.max(0, Math.min(duration, pct * duration)))
-                if (videoRef.current) videoRef.current.pause()
-                function onMove(ev) {
-                  const p = (ev.touches[0].clientX - rect.left) / rect.width
-                  seekTo(Math.max(0, Math.min(duration, p * duration)))
-                }
-                function onEnd() {
-                  window.removeEventListener('touchmove', onMove)
-                  window.removeEventListener('touchend', onEnd)
-                }
-                window.addEventListener('touchmove', onMove, { passive: true })
-                window.addEventListener('touchend', onEnd)
-              }}
-            >
-              {clips.map(clip => {
-                const w = scrubberRef.current?.clientWidth || 0
-                if (!duration || !w) return null
-                const x1 = (clip.start / duration) * w
-                const x2 = (clip.end / duration) * w
-                return <div key={clip.id} className="tl-scrubber-clip" style={{ left: x1, width: Math.max(2, x2 - x1) }} />
-              })}
-              {duration > 0 && (() => {
-                const w = scrubberRef.current?.clientWidth || 300
-                const x = (currentTime / duration) * w
-                return <>
-                  <div className="tl-scrubber-line" style={{ left: x }} />
-                  <div className="tl-scrubber-head" style={{ left: x }} />
-                </>
-              })()}
-            </div>
-
             <TimelineTrack
               duration={duration}
               winStart={winStart}
@@ -749,22 +703,26 @@ export default function SpotExporter() {
             <input
               type="range"
               className="tl-zoom-slider"
-              min={1}
+              min={-100}
               max={100}
-              step={0.1}
-              value={duration > 0 ? Math.round((duration / Math.max(0.01, (winEnd === 0 ? duration : winEnd) - winStart)) * 100) / 100 : 1}
+              step={1}
+              value={(() => {
+                if (!duration) return 0
+                const winDur = (winEnd === 0 ? duration : winEnd) - winStart
+                return Math.round(Math.log2(60 / Math.max(0.5, winDur)) * 20)
+              })()}
               onChange={e => {
                 if (!duration) return
-                const zoom = parseFloat(e.target.value)
-                const newDur = duration / zoom
-                const mid = winStart + ((winEnd === 0 ? duration : winEnd) - winStart) / 2
-                const ns = Math.max(0, Math.min(duration - newDur, mid - newDur / 2))
+                const v = parseFloat(e.target.value)
+                const newDur = Math.max(0.5, Math.min(duration, 60 / Math.pow(2, v / 20)))
+                const pivot = currentTime
+                const ns = Math.max(0, Math.min(duration - newDur, pivot - newDur / 2))
                 setWinStart(ns)
                 setWinEnd(Math.min(duration, ns + newDur))
               }}
             />
             <span className="tl-zoom-pct">
-              {duration > 0 ? `${Math.round((duration / Math.max(0.01, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
+              {duration > 0 ? `${Math.round((60 / Math.max(0.5, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
             </span>
           </div>
 
@@ -776,8 +734,6 @@ export default function SpotExporter() {
             ◆ Highlight
           </button>
         </div>
-
-        {/* Mobile clip list */}
         <div className="se-mobile-queue">
           <div className="clip-list-header">
             <span className="clip-list-title">{clips.length} clip{clips.length !== 1 ? 's' : ''}</span>
@@ -894,36 +850,7 @@ export default function SpotExporter() {
             </button>
           </div>
 
-          {/* Overview scrubber */}
           <div className="timeline-wrapper">
-            <div
-              className="tl-scrubber"
-              ref={scrubberRef}
-              onMouseDown={onScrubberMouseDown}
-            >
-              {clips.map(clip => {
-                const w = scrubberRef.current?.clientWidth || 0
-                if (!duration || !w) return null
-                const x1 = (clip.start / duration) * w
-                const x2 = (clip.end / duration) * w
-                return (
-                  <div
-                    key={clip.id}
-                    className="tl-scrubber-clip"
-                    style={{ left: x1, width: Math.max(2, x2 - x1) }}
-                  />
-                )
-              })}
-              {duration > 0 && (() => {
-                const w = scrubberRef.current?.clientWidth || 300
-                const x = (currentTime / duration) * w
-                return <>
-                  <div className="tl-scrubber-line" style={{ left: x }} />
-                  <div className="tl-scrubber-head" style={{ left: x }} />
-                </>
-              })()}
-            </div>
-
             <TimelineTrack
               duration={duration}
               winStart={winStart}
@@ -964,22 +891,26 @@ export default function SpotExporter() {
             <input
               type="range"
               className="tl-zoom-slider"
-              min={1}
+              min={-100}
               max={100}
-              step={0.1}
-              value={duration > 0 ? Math.round((duration / Math.max(0.01, (winEnd === 0 ? duration : winEnd) - winStart)) * 100) / 100 : 1}
+              step={1}
+              value={(() => {
+                if (!duration) return 0
+                const winDur = (winEnd === 0 ? duration : winEnd) - winStart
+                return Math.round(Math.log2(60 / Math.max(0.5, winDur)) * 20)
+              })()}
               onChange={e => {
                 if (!duration) return
-                const zoom = parseFloat(e.target.value)
-                const newDur = duration / zoom
-                const mid = winStart + ((winEnd === 0 ? duration : winEnd) - winStart) / 2
-                const ns = Math.max(0, Math.min(duration - newDur, mid - newDur / 2))
+                const v = parseFloat(e.target.value)
+                const newDur = Math.max(0.5, Math.min(duration, 60 / Math.pow(2, v / 20)))
+                const pivot = currentTime
+                const ns = Math.max(0, Math.min(duration - newDur, pivot - newDur / 2))
                 setWinStart(ns)
                 setWinEnd(Math.min(duration, ns + newDur))
               }}
             />
             <span className="tl-zoom-pct">
-              {duration > 0 ? `${Math.round((duration / Math.max(0.01, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
+              {duration > 0 ? `${Math.round((60 / Math.max(0.5, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
             </span>
           </div>
         </div>
