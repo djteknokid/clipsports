@@ -1,16 +1,10 @@
-"use client";
-
-import { useState } from "react";
-import dynamic from "next/dynamic";
+import Link from "next/link";
 import "./tools/clipsports.css";
-
-const SpotExporter = dynamic(() => import("./tools/SpotExporter"), { ssr: false });
-const MergeExporter = dynamic(() => import("./tools/MergeExporter"), { ssr: false });
-const VideoDownloader = dynamic(() => import("./tools/VideoDownloader"), { ssr: false });
 
 const TOOLS = [
   {
     id: "download",
+    href: "/downloader",
     name: "YouTube Downloader",
     headline: "Download your game footage from YouTube and Google Drive.",
     description: "Paste a YouTube or Google Drive link and save your game footage.",
@@ -20,12 +14,11 @@ const TOOLS = [
         <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     ),
-    component: VideoDownloader,
-    wide: false,
     featured: false,
   },
   {
     id: "clip",
+    href: "/clip",
     name: "Clip Extractor",
     headline: "The easiest way to clip sports highlights. For free.",
     description: "Mark multiple highlights while watching a game. Export them all at once.",
@@ -37,12 +30,11 @@ const TOOLS = [
         <path d="m8 8 13 13M8 16 21 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
       </svg>
     ),
-    component: SpotExporter,
-    wide: true,
     featured: true,
   },
   {
     id: "merge",
+    href: "/merge",
     name: "Video Merger",
     headline: "Turn your favorite plays into one highlight reel.",
     description: "Combine your favorite clips into one highlight reel.",
@@ -52,48 +44,22 @@ const TOOLS = [
         <path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     ),
-    component: MergeExporter,
-    wide: false,
     featured: false,
   },
 ];
 
 export default function Home() {
-  const [activeTool, setActiveTool] = useState<string | null>(null);
-  const tool = TOOLS.find((t) => t.id === activeTool);
-
-  if (tool) {
-    const ToolComponent = tool.component;
-    return (
-      <div className={`app${tool.wide ? " app-wide" : ""}`}>
-        <div className={`container${tool.wide ? " container-wide" : ""}`}>
-          <header>
-            <div className="header-row">
-              <div className="header-back-group">
-                <button className="btn-back" onClick={() => setActiveTool(null)}>
-                  ← ClipSports
-                </button>
-                <h1>{tool.name}</h1>
-              </div>
-            </div>
-          </header>
-          <ToolComponent />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="lp-body">
 
       {/* Header */}
       <header className="lp-header lp-container">
-        <button className="lp-logo" onClick={() => setActiveTool(null)}>
+        <Link href="/" className="lp-logo">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
             <path d="M7 5L26 16L7 27Z" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
           </svg>
           <span>ClipSports</span>
-        </button>
+        </Link>
       </header>
 
       <main className="lp-container">
@@ -117,12 +83,12 @@ export default function Home() {
               <h2 className="lp-tool-name">{t.name}</h2>
               <p className={`lp-tool-headline${t.featured ? " featured" : ""}`}>{t.headline}</p>
               <p className="lp-tool-desc">{t.description}</p>
-              <button
+              <Link
+                href={t.href}
                 className={`lp-btn lp-tool-btn ${t.featured ? "lp-btn-primary" : "lp-btn-outline"}`}
-                onClick={() => setActiveTool(t.id)}
               >
                 {t.cta} <span>→</span>
-              </button>
+              </Link>
             </article>
           ))}
         </section>
