@@ -499,9 +499,9 @@ header p {
 .speed-btn.active { color: #fff; background: var(--blue); border-color: var(--blue); }
 
 .highlight-btn {
-  background: #fff;
-  border: 1px solid var(--blue);
-  color: var(--blue);
+  background: #e85d00;
+  border: none;
+  color: #fff;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
@@ -511,8 +511,8 @@ header p {
   white-space: nowrap;
   letter-spacing: 0.03em;
 }
-.highlight-btn:hover { background: #eef4ff; }
-.highlight-btn.flash { background: var(--blue); color: #fff; }
+.highlight-btn:hover { background: #c44f00; }
+.highlight-btn.flash { background: #ff8800; }
 
 /* Timeline */
 .timeline-wrapper {
