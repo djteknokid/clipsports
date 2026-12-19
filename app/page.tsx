@@ -12,29 +12,54 @@ const TOOLS = [
   {
     id: "download",
     name: "Download Video",
-    description: "Paste a YouTube link and save the footage to your device.",
-    icon: "⬇",
+    description: "Paste a YouTube or Google Drive link and save the video directly to your device.",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+    ),
     component: VideoDownloader,
     wide: false,
     step: "Step 1",
+    featured: false,
   },
   {
     id: "clip",
     name: "Extract Clips",
-    description: "Watch the game, hit H on every highlight, export them all.",
-    icon: "✂",
+    tagline: "The easiest way to clip sports highlights. For free.",
+    description: "Watch your game, mark multiple highlights, and export them all at once.",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+        <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+        <line x1="14.47" y1="14.48" x2="20" y2="20"/>
+        <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+      </svg>
+    ),
     component: SpotExporter,
     wide: true,
     step: "Step 2",
+    featured: true,
   },
   {
     id: "merge",
     name: "Merge Videos",
-    description: "Combine your clips into one highlight reel.",
-    icon: "⊕",
+    description: "Combine multiple clips into one highlight reel.",
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="7" width="6" height="10" rx="1"/>
+        <rect x="9" y="7" width="6" height="10" rx="1"/>
+        <rect x="16" y="7" width="6" height="10" rx="1"/>
+        <line x1="8" y1="12" x2="9" y2="12"/>
+        <line x1="15" y1="12" x2="16" y2="12"/>
+      </svg>
+    ),
     component: MergeExporter,
     wide: false,
     step: "Step 3",
+    featured: false,
   },
 ];
 
@@ -64,64 +89,117 @@ export default function Home() {
   }
 
   return (
-    <div className="app landing-app">
-      <div className="container landing-container">
+    <div className="lp-root">
 
-        {/* Hero */}
-        <div className="landing-hero">
-          <div className="landing-badge">Free · No account · No uploads</div>
-          <h1 className="landing-title">Your kid's best moments.<br />Finally easy to find.</h1>
-          <p className="landing-sub">
-            ClipSports is a free video toolkit for youth sports parents. Download game footage,
-            cut the highlights, and build a reel — all in the browser, nothing leaves your device.
-          </p>
+      {/* Nav */}
+      <nav className="lp-nav">
+        <div className="lp-nav-inner">
+          <div className="lp-logo">
+            <div className="lp-logo-icon">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <polygon points="3,2 14,8 3,14" fill="white"/>
+              </svg>
+            </div>
+            ClipSports
+          </div>
+          <div className="lp-nav-links">
+            <span className="lp-nav-link">Tools</span>
+            <span className="lp-nav-link">About</span>
+          </div>
+          <button className="lp-nav-cta" onClick={() => setActiveTool("clip")}>
+            Explore Tools
+          </button>
         </div>
+      </nav>
 
-        {/* Use cases */}
-        <div className="landing-uses">
-          <div className="landing-use">
-            <span className="landing-use-icon">🎬</span>
-            <div>
-              <div className="landing-use-title">Film sessions with your athlete</div>
-              <div className="landing-use-desc">Review the game together. Pull the moments that matter — good and bad — and talk through them.</div>
+      {/* Hero */}
+      <section className="lp-hero">
+        <div className="lp-hero-inner">
+          <div className="lp-hero-left">
+            <h1 className="lp-hero-title">
+              Simple video tools<br />for youth sports.
+            </h1>
+            <p className="lp-hero-sub">
+              Download, clip, and merge game videos.<br />All in your browser, for free.
+            </p>
+            <div className="lp-hero-badges">
+              <span className="lp-badge"><span className="lp-badge-icon">⚡</span> Free</span>
+              <span className="lp-badge-sep">/</span>
+              <span className="lp-badge"><span className="lp-badge-icon">🖥</span> No account</span>
+              <span className="lp-badge-sep">/</span>
+              <span className="lp-badge"><span className="lp-badge-icon">☁</span> No uploads</span>
             </div>
           </div>
-          <div className="landing-use">
-            <span className="landing-use-icon">❤️</span>
-            <div>
-              <div className="landing-use-title">Share the memories</div>
-              <div className="landing-use-desc">Build a highlight reel from the season. The kind of thing they'll watch ten years from now.</div>
-            </div>
-          </div>
-          <div className="landing-use">
-            <span className="landing-use-icon">📋</span>
-            <div>
-              <div className="landing-use-title">Send clips to the coach</div>
-              <div className="landing-use-desc">Export exactly the plays your coach needs to see — trimmed, named, ready to share.</div>
+          <div className="lp-hero-right">
+            <div className="lp-mockup">
+              <div className="lp-mockup-bar">
+                <span className="lp-mockup-back">← ClipSports</span>
+                <span className="lp-mockup-title">Extract Clips</span>
+              </div>
+              <div className="lp-mockup-screen">
+                <div className="lp-mockup-video" />
+                <div className="lp-mockup-controls">
+                  <div className="lp-mockup-transport">
+                    <div className="lp-mockup-play">▶</div>
+                    <div className="lp-mockup-time">0:04.5 / 0:08.4</div>
+                    <div className="lp-mockup-speeds">
+                      <span className="lp-mockup-speed active">1×</span>
+                      <span className="lp-mockup-speed">1.5×</span>
+                      <span className="lp-mockup-speed">2×</span>
+                      <span className="lp-mockup-speed">3×</span>
+                    </div>
+                    <div className="lp-mockup-hlbtn">◆ Highlight</div>
+                  </div>
+                  <div className="lp-mockup-timeline">
+                    <div className="lp-mockup-clip" style={{left: '10%', width: '22%'}} />
+                    <div className="lp-mockup-clip" style={{left: '58%', width: '18%'}} />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Tools */}
-        <div className="landing-tools-label">Three tools. One workflow.</div>
-        <div className="tool-grid">
-          {TOOLS.map((t) => (
-            <button key={t.id} className="tool-card" onClick={() => setActiveTool(t.id)}>
-              <span className="tool-card-icon">{t.icon}</span>
-              <span className="tool-card-name">{t.name}</span>
-              <span className="tool-card-desc">{t.description}</span>
-              <span className="tool-card-step">{t.step}</span>
-            </button>
-          ))}
+      {/* Tools section */}
+      <section className="lp-tools">
+        <div className="lp-tools-inner">
+          <div className="lp-section-label">THE CLIPSPORTS TOOLKIT</div>
+          <h2 className="lp-section-title">Three free tools for your game videos.</h2>
+          <div className="lp-tool-grid">
+            {TOOLS.map((t) => (
+              <button
+                key={t.id}
+                className={`lp-tool-card${t.featured ? " featured" : ""}`}
+                onClick={() => setActiveTool(t.id)}
+              >
+                <div className="lp-tool-icon">{t.icon}</div>
+                <div className="lp-tool-name">{t.name}</div>
+                {t.tagline && <div className="lp-tool-tagline">{t.tagline}</div>}
+                <div className="lp-tool-desc">{t.description}</div>
+                <div className="lp-tool-arrow">
+                  {t.featured
+                    ? <span className="lp-tool-cta">Start Clipping →</span>
+                    : <span className="lp-tool-chevron">→</span>
+                  }
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
+      </section>
 
-        {/* Footer note */}
-        <p className="landing-footer">
-          Everything runs in your browser. No account. No subscription. No file upload.
-          Your videos stay on your device.
-        </p>
+      {/* Privacy strip */}
+      <section className="lp-privacy">
+        <div className="lp-privacy-inner">
+          <div className="lp-privacy-icon">🔒</div>
+          <div>
+            <div className="lp-privacy-title">Your footage stays yours.</div>
+            <div className="lp-privacy-desc">Edit and export videos directly on your device. No cloud storage. No waiting for uploads. Nothing ever leaves your browser.</div>
+          </div>
+        </div>
+      </section>
 
-      </div>
     </div>
   );
 }
