@@ -351,7 +351,7 @@ header p {
 /* ── Tool view ───────────────────────────────────────────────────────────── */
 
 .app-wide { align-items: flex-start; }
-.container-wide { max-width: 900px; }
+.container-wide { max-width: 1100px; }
 
 .header-row { display: flex; align-items: flex-start; gap: 16px; }
 .header-back-group { display: flex; flex-direction: column; gap: 2px; }
@@ -388,7 +388,47 @@ header p {
 
 /* ── Spot Exporter ───────────────────────────────────────────────────────── */
 
-.spot-exporter { display: flex; flex-direction: column; gap: 0; }
+.spot-exporter {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 16px;
+  align-items: start;
+}
+
+.se-main { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+
+.se-queue {
+  position: sticky;
+  top: 20px;
+}
+
+.se-queue .clip-list {
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 0;
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+}
+
+.se-queue .clip-list > :last-child:not(.clip-actions) { flex: 1; overflow-y: auto; }
+
+.se-queue-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: #adb5bd;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.se-queue-empty kbd {
+  background: #f5f6f8;
+  border: 1px solid #e4e7ec;
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-size: 11px;
+  color: #626976;
+  font-family: inherit;
+}
 
 .drop-zone {
   border: 2px dashed #e4e7ec;
@@ -455,8 +495,11 @@ header p {
   background: #fff;
   display: flex;
   flex-direction: column;
+  grid-template-columns: unset;
 }
 
+.spot-exporter.maximized .se-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.spot-exporter.maximized .se-queue { display: none; }
 .spot-exporter.maximized .player-wrapper { flex: 1; aspect-ratio: unset; border-radius: 0; min-height: 0; }
 .spot-exporter.maximized .controls-panel { flex-shrink: 0; background: #f5f6f8; border-top: 1px solid #e4e7ec; max-height: 50vh; overflow-y: auto; display: block; }
 

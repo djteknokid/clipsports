@@ -490,141 +490,150 @@ export default function SpotExporter() {
 
   return (
     <div className={`spot-exporter${maximized ? ' maximized' : ''}`}>
-      <div className="player-wrapper">
-        <video
-          ref={videoRef}
-          className="player-video"
-          src={videoSrc}
-          onLoadedMetadata={e => setDuration(e.target.duration)}
-          onTimeUpdate={e => setCurrentTime(e.target.currentTime)}
-          onEnded={() => setPlaying(false)}
-          onPause={() => setPlaying(false)}
-          onPlay={() => setPlaying(true)}
-          onRateChange={e => setPlaybackRate(e.target.playbackRate)}
-        />
+
+      {/* ── Left: video + controls ── */}
+      <div className="se-main">
+        <div className="player-wrapper">
+          <video
+            ref={videoRef}
+            className="player-video"
+            src={videoSrc}
+            onLoadedMetadata={e => setDuration(e.target.duration)}
+            onTimeUpdate={e => setCurrentTime(e.target.currentTime)}
+            onEnded={() => setPlaying(false)}
+            onPause={() => setPlaying(false)}
+            onPlay={() => setPlaying(true)}
+            onRateChange={e => setPlaybackRate(e.target.playbackRate)}
+          />
+        </div>
+
+        <div className="controls-panel">
+          {/* Header row */}
+          <div className="transport">
+            <span className="player-filename">{fileName}</span>
+            <div className="transport-spacer" />
+            <button className="btn-ghost btn-sm" onClick={() => setMaximized(v => !v)} title={maximized ? 'Exit fullscreen' : 'Maximize'}>
+              {maximized ? '⊡' : '⛶'}
+            </button>
+            <button className="btn-ghost btn-sm" onClick={() => { setFileObj(null); setClips([]); setMaximized(false) }}>
+              Change file
+            </button>
+          </div>
+
+          {/* Transport row */}
+          <div className="transport">
+            <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime - 5)} title="←5s">⟨⟨</button>
+            <button className="btn-primary transport-btn transport-play" onClick={togglePlay}>
+              {playing ? '⏸' : '▶'}
+            </button>
+            <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime + 5)} title="+5s">⟩⟩</button>
+            <span className="transport-time">{formatSecs(currentTime)}</span>
+            <span className="transport-sep">/</span>
+            <span className="transport-time transport-dur">{formatSecs(duration)}</span>
+            <div className="speed-group">
+              {[1, 1.5, 2, 3].map(r => (
+                <button key={r} className={`speed-btn${playbackRate === r ? ' active' : ''}`} onClick={() => changeRate(r)}>
+                  {r === 1 ? '1×' : `${r}×`}
+                </button>
+              ))}
+            </div>
+            <div className="transport-spacer" />
+            <button
+              className={`highlight-btn${highlightFlash ? ' flash' : ''}`}
+              onClick={() => dropHighlight(currentTime)}
+              title="Drop highlight ±5s (H)"
+            >
+              ◆ Highlight
+            </button>
+          </div>
+
+          {/* Timeline */}
+          <div className="timeline-wrapper">
+            <div
+              className="tl-scrubber"
+              ref={scrubberRef}
+              onMouseDown={onScrubberMouseDown}
+            >
+              {clips.map(clip => {
+                const w = scrubberRef.current?.clientWidth || 0
+                if (!duration || !w) return null
+                const x1 = (clip.start / duration) * w
+                const x2 = (clip.end / duration) * w
+                return (
+                  <div
+                    key={clip.id}
+                    className="tl-scrubber-clip"
+                    style={{ left: x1, width: Math.max(2, x2 - x1) }}
+                  />
+                )
+              })}
+              <div className="tl-scrubber-line" style={{ left: playheadX }} />
+              <div className="tl-scrubber-head" style={{ left: playheadX }} />
+            </div>
+
+            <div
+              className="timeline"
+              ref={timelineRef}
+              onWheel={onTimelineWheel}
+              onMouseDown={onTimelineMouseDown}
+              onClick={onTimelineClick}
+              onMouseMove={onTimelineMouseMove}
+            >
+              {clips.map(clip => {
+                const x1 = secToX(clip.start)
+                const x2 = secToX(clip.end)
+                const w = timelineRef.current?.clientWidth || 0
+                if (x2 < 0 || x1 > w) return null
+                const selected = clip.id === selectedClipId
+                return (
+                  <div
+                    key={clip.id}
+                    className={`tl-clip${selected ? ' selected' : ''}`}
+                    style={{ left: x1, width: Math.max(2, x2 - x1) }}
+                  >
+                    <div className="tl-clip-handle tl-clip-handle-start" />
+                    <div className="tl-clip-handle tl-clip-handle-end" />
+                  </div>
+                )
+              })}
+              {ticks.map(({ t, x, label }) => (
+                <div key={t} className="tl-tick" style={{ left: x }}>
+                  <div className="tl-tick-line" />
+                  <span className="tl-tick-label">{label}</span>
+                </div>
+              ))}
+              <div className="tl-playhead" style={{ left: playheadX }}>
+                <div className="tl-playhead-line" />
+              </div>
+            </div>
+          </div>
+
+          <div className="tl-hint">
+            Scroll to zoom · Drag to pan · <kbd>H</kbd> highlight ±5s · <kbd>Delete</kbd> remove · drag edges to trim
+          </div>
+        </div>
       </div>
 
-      <div className="controls-panel">
-        {/* Header row */}
-        <div className="transport">
-          <span className="player-filename">{fileName}</span>
-          <div className="transport-spacer" />
-          <button className="btn-ghost btn-sm" onClick={() => setMaximized(v => !v)} title={maximized ? 'Exit fullscreen' : 'Maximize'}>
-            {maximized ? '⊡' : '⛶'}
-          </button>
-          <button className="btn-ghost btn-sm" onClick={() => { setFileObj(null); setClips([]); setMaximized(false) }}>
-            Change file
-          </button>
-        </div>
-
-        {/* Transport row */}
-        <div className="transport">
-          <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime - 5)} title="←5s">⟨⟨</button>
-          <button className="btn-primary transport-btn transport-play" onClick={togglePlay}>
-            {playing ? '⏸' : '▶'}
-          </button>
-          <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime + 5)} title="+5s">⟩⟩</button>
-          <span className="transport-time">{formatSecs(currentTime)}</span>
-          <span className="transport-sep">/</span>
-          <span className="transport-time transport-dur">{formatSecs(duration)}</span>
-          <div className="speed-group">
-            {[1, 1.5, 2, 3].map(r => (
-              <button key={r} className={`speed-btn${playbackRate === r ? ' active' : ''}`} onClick={() => changeRate(r)}>
-                {r === 1 ? '1×' : `${r}×`}
-              </button>
-            ))}
-          </div>
-          <div className="transport-spacer" />
-          {/* Highlight drop button */}
-          <button
-            className={`highlight-btn${highlightFlash ? ' flash' : ''}`}
-            onClick={() => dropHighlight(currentTime)}
-            title="Drop highlight ±5s (H)"
-          >
-            ◆ Highlight
-          </button>
-        </div>
-
-        {/* Timeline */}
-        <div className="timeline-wrapper">
-          {/* Scrubber rail — playhead only */}
-          <div
-            className="tl-scrubber"
-            ref={scrubberRef}
-            onMouseDown={onScrubberMouseDown}
-          >
-            {/* Clip segments shown on scrubber rail */}
-            {clips.map(clip => {
-              const w = scrubberRef.current?.clientWidth || 0
-              if (!duration || !w) return null
-              const x1 = (clip.start / duration) * w
-              const x2 = (clip.end / duration) * w
-              return (
-                <div
-                  key={clip.id}
-                  className="tl-scrubber-clip"
-                  style={{ left: x1, width: Math.max(2, x2 - x1) }}
-                />
-              )
-            })}
-            <div className="tl-scrubber-line" style={{ left: playheadX }} />
-            <div className="tl-scrubber-head" style={{ left: playheadX }} />
+      {/* ── Right: clip queue ── */}
+      <div className="se-queue">
+        <div className="clip-list" style={{ marginTop: 0 }}>
+          <div className="clip-list-header">
+            <span className="clip-list-title">{clips.length} clip{clips.length !== 1 ? 's' : ''}</span>
+            {busy && ffmpegStatus
+              ? <span className="export-dir">{ffmpegStatus}{ffmpegProgress > 0 && ffmpegProgress < 100 ? ` ${ffmpegProgress}%` : ''}</span>
+              : dirHandle
+                ? <span className="export-dir">→ {dirHandle.name}/</span>
+                : <button className="btn-ghost btn-sm" onClick={pickFolder}>Choose folder…</button>
+            }
           </div>
 
-          {/* Timeline — zoomed, draggable markers */}
-          <div
-            className="timeline"
-            ref={timelineRef}
-            onWheel={onTimelineWheel}
-            onMouseDown={onTimelineMouseDown}
-            onClick={onTimelineClick}
-            onMouseMove={onTimelineMouseMove}
-          >
-            {clips.map(clip => {
-              const x1 = secToX(clip.start)
-              const x2 = secToX(clip.end)
-              const w = timelineRef.current?.clientWidth || 0
-              if (x2 < 0 || x1 > w) return null
-              const selected = clip.id === selectedClipId
-              return (
-                <div
-                  key={clip.id}
-                  className={`tl-clip${selected ? ' selected' : ''}`}
-                  style={{ left: x1, width: Math.max(2, x2 - x1) }}
-                >
-                  <div className="tl-clip-handle tl-clip-handle-start" />
-                  <div className="tl-clip-handle tl-clip-handle-end" />
-                </div>
-              )
-            })}
-            {ticks.map(({ t, x, label }) => (
-              <div key={t} className="tl-tick" style={{ left: x }}>
-                <div className="tl-tick-line" />
-                <span className="tl-tick-label">{label}</span>
-              </div>
-            ))}
-            <div className="tl-playhead" style={{ left: playheadX }}>
-              <div className="tl-playhead-line" />
+          {clips.length === 0 ? (
+            <div className="se-queue-empty">
+              <p>No clips yet.</p>
+              <p>Press <kbd>H</kbd> while watching to drop a highlight.</p>
             </div>
-          </div>
-        </div>
-
-        <div className="tl-hint">
-          Scroll to zoom · Drag to pan · <kbd>H</kbd> drop highlight ±5s · click clip to select · <kbd>Delete</kbd> remove selected · drag edges to refine
-        </div>
-
-        {clips.length > 0 && (
-          <div className="clip-list">
-            <div className="clip-list-header">
-              <span className="clip-list-title">{clips.length} clip{clips.length !== 1 ? 's' : ''} queued</span>
-              {busy && ffmpegStatus
-                ? <span className="export-dir">{ffmpegStatus}{ffmpegProgress > 0 && ffmpegProgress < 100 ? ` ${ffmpegProgress}%` : ''}</span>
-                : dirHandle
-                  ? <span className="export-dir">→ {dirHandle.name}/{todayString()}/</span>
-                  : <button className="btn-ghost btn-sm" onClick={pickFolder}>Choose folder…</button>
-              }
-            </div>
-            {clips.map((clip, idx) => {
+          ) : (
+            clips.map((clip, idx) => {
               const result = exportResults.find(r => r.index === idx)
               const selected = clip.id === selectedClipId
               const isDragging = dragReorder?.fromIdx === idx
@@ -647,26 +656,29 @@ export default function SpotExporter() {
                     value={clip.name}
                     onChange={e => renameClip(clip.id, e.target.value)}
                     onClick={e => e.stopPropagation()}
-                    placeholder={`${todayString()}.clip${idx + 1}.mp4`}
+                    placeholder={`clip ${idx + 1}`}
                   />
-                  <span className="clip-range">{formatSecs(clip.start)} → {formatSecs(clip.end)}</span>
                   <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
                   {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
                   <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }} title="Remove">×</button>
                 </div>
               )
-            })}
+            })
+          )}
+
+          {clips.length > 0 && (
             <div className="clip-actions">
               <button className="btn-primary export-btn" disabled={busy || clips.length === 0} onClick={exportAsOne}>
                 {exportingOne ? ffmpegStatus || 'Merging…' : 'Export as one clip'}
               </button>
               <button className="btn-ghost export-btn" disabled={busy || clips.length === 0} onClick={exportAll}>
-                {exporting ? ffmpegStatus || 'Exporting…' : `Export ${clips.length} clip${clips.length !== 1 ? 's' : ''} separately`}
+                {exporting ? ffmpegStatus || 'Exporting…' : `Export ${clips.length} separately`}
               </button>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
     </div>
   )
 }
