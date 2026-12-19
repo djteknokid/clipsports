@@ -26,6 +26,141 @@ function formatSecs(s) {
   return `${m}:${String(sec).padStart(2, '0')}.${ms}`
 }
 
+// ── Mobile trim bar (Instagram-style) ────────────────────────────────────
+const TRIM_WINDOW = 30 // seconds visible in the zoomed bar
+
+function MobileTrimBar({ clip, duration, currentTime, onSeek, onChange, onClick }) {
+  const barRef = useRef(null)
+
+  // Window: 30s centered on the clip midpoint, clamped to video bounds
+  const mid = (clip.start + clip.end) / 2
+  const winStart = Math.max(0, Math.min(duration - TRIM_WINDOW, mid - TRIM_WINDOW / 2))
+  const winEnd = Math.min(duration, winStart + TRIM_WINDOW)
+  const winDur = winEnd - winStart
+
+  function secToX(sec) {
+    const w = barRef.current?.clientWidth || 300
+    return ((sec - winStart) / winDur) * w
+  }
+
+  function xToSec(x) {
+    const w = barRef.current?.clientWidth || 300
+    return Math.max(winStart, Math.min(winEnd, winStart + (x / w) * winDur))
+  }
+
+  function attachTouchDrag(onMove, onEnd) {
+    function handleMove(e) { onMove(e.touches[0].clientX) }
+    function handleEnd() {
+      window.removeEventListener('touchmove', handleMove)
+      window.removeEventListener('touchend', handleEnd)
+      onEnd?.()
+    }
+    window.addEventListener('touchmove', handleMove, { passive: false })
+    window.addEventListener('touchend', handleEnd)
+  }
+
+  function onStartHandleTouch(e) {
+    e.preventDefault()
+    e.stopPropagation()
+    attachTouchDrag((clientX) => {
+      const rect = barRef.current.getBoundingClientRect()
+      const sec = xToSec(clientX - rect.left)
+      const newStart = Math.max(0, Math.min(clip.end - 0.5, sec))
+      onSeek(newStart)
+      onChange(newStart, clip.end)
+    })
+  }
+
+  function onEndHandleTouch(e) {
+    e.preventDefault()
+    e.stopPropagation()
+    attachTouchDrag((clientX) => {
+      const rect = barRef.current.getBoundingClientRect()
+      const sec = xToSec(clientX - rect.left)
+      const newEnd = Math.min(duration, Math.max(clip.start + 0.5, sec))
+      onSeek(newEnd)
+      onChange(clip.start, newEnd)
+    })
+  }
+
+  function onBarTouch(e) {
+    e.preventDefault()
+    const rect = barRef.current.getBoundingClientRect()
+    const sec = xToSec(e.touches[0].clientX - rect.left)
+    // Ignore if near a handle
+    const startX = secToX(clip.start)
+    const endX = secToX(clip.end)
+    const x = e.touches[0].clientX - rect.left
+    if (Math.abs(x - startX) < 28 || Math.abs(x - endX) < 28) return
+    onSeek(sec)
+    attachTouchDrag((clientX) => {
+      const s = xToSec(clientX - rect.left)
+      onSeek(s)
+    })
+  }
+
+  const startX = secToX(clip.start)
+  const endX = secToX(clip.end)
+  const playX = secToX(currentTime)
+  const playVisible = currentTime >= winStart && currentTime <= winEnd
+
+  return (
+    <div className="mobile-trim-bar" onClick={onClick}>
+      {/* Time labels */}
+      <div className="mobile-trim-times">
+        <span className="mobile-trim-t">{formatSecs(clip.start)}</span>
+        <span className="mobile-trim-dur">{formatSecs(clip.end - clip.start)}</span>
+        <span className="mobile-trim-t">{formatSecs(clip.end)}</span>
+      </div>
+
+      {/* Track */}
+      <div
+        className="mobile-trim-track"
+        ref={barRef}
+        onTouchStart={onBarTouch}
+      >
+        {/* Dimmed outside regions */}
+        <div className="mobile-trim-dim" style={{ left: 0, width: Math.max(0, startX) }} />
+        <div className="mobile-trim-dim" style={{ left: endX, right: 0 }} />
+
+        {/* Selected region */}
+        <div className="mobile-trim-region" style={{ left: startX, width: Math.max(0, endX - startX) }} />
+
+        {/* Start handle */}
+        <div
+          className="mobile-trim-handle mobile-trim-handle-start"
+          style={{ left: startX }}
+          onTouchStart={onStartHandleTouch}
+        >
+          <div className="mobile-trim-handle-grip" />
+        </div>
+
+        {/* End handle */}
+        <div
+          className="mobile-trim-handle mobile-trim-handle-end"
+          style={{ left: endX }}
+          onTouchStart={onEndHandleTouch}
+        >
+          <div className="mobile-trim-handle-grip" />
+        </div>
+
+        {/* Playhead */}
+        {playVisible && (
+          <div className="mobile-trim-playhead" style={{ left: playX }} />
+        )}
+
+        {/* Tick marks */}
+        {Array.from({ length: Math.floor(winDur) + 1 }, (_, i) => {
+          const sec = Math.ceil(winStart) + i
+          if (sec > winEnd) return null
+          const x = secToX(sec)
+          return <div key={sec} className="mobile-trim-tick" style={{ left: x }} />
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function SpotExporter() {
   const isMobile = useIsMobile()
   const [fileObj, setFileObj] = useState(null)
@@ -652,24 +787,16 @@ export default function SpotExporter() {
                     <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }}>×</button>
                   </div>
 
-                  {/* Trim controls — only when expanded */}
+                  {/* Trim controls — zoomed trim bar when expanded */}
                   {expanded && (
-                    <div className="clip-trim-panel" onClick={e => e.stopPropagation()}>
-                      <div className="clip-trim-row">
-                        <span className="clip-trim-label">Start</span>
-                        <button className="clip-trim-btn" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, start: Math.max(0, c.start - 1) } : c))}>−1s</button>
-                        <span className="clip-trim-time">{formatSecs(clip.start)}</span>
-                        <button className="clip-trim-btn" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, start: Math.min(c.end - 0.5, c.start + 1) } : c))}>+1s</button>
-                        <button className="clip-trim-set" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, start: currentTime } : c))}>Set to now</button>
-                      </div>
-                      <div className="clip-trim-row">
-                        <span className="clip-trim-label">End</span>
-                        <button className="clip-trim-btn" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, end: Math.max(c.start + 0.5, c.end - 1) } : c))}>−1s</button>
-                        <span className="clip-trim-time">{formatSecs(clip.end)}</span>
-                        <button className="clip-trim-btn" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, end: Math.min(duration, c.end + 1) } : c))}>+1s</button>
-                        <button className="clip-trim-set" onClick={() => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, end: currentTime } : c))}>Set to now</button>
-                      </div>
-                    </div>
+                    <MobileTrimBar
+                      clip={clip}
+                      duration={duration}
+                      currentTime={currentTime}
+                      onSeek={seekTo}
+                      onChange={(start, end) => setClips(prev => prev.map(c => c.id === clip.id ? { ...c, start, end } : c))}
+                      onClick={e => e.stopPropagation()}
+                    />
                   )}
                 </div>
               )

@@ -918,3 +918,111 @@ header p {
 .clip-trim-set:active {
   opacity: 0.7;
 }
+
+/* ── Mobile trim bar ─────────────────────────────────────────────────────── */
+
+.mobile-trim-bar {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px 14px;
+  background: #f9fafb;
+  user-select: none;
+}
+
+.mobile-trim-times {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.mobile-trim-t {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.mobile-trim-dur {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-trim-track {
+  position: relative;
+  height: 56px;
+  background: #e4e7ec;
+  border-radius: 6px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.mobile-trim-dim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.35);
+  pointer-events: none;
+}
+
+.mobile-trim-region {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(8, 102, 255, 0.15);
+  pointer-events: none;
+  border-top: 3px solid var(--blue);
+  border-bottom: 3px solid var(--blue);
+}
+
+.mobile-trim-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  background: var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 3;
+}
+
+.mobile-trim-handle-start {
+  transform: translateX(-100%);
+  border-radius: 6px 0 0 6px;
+}
+
+.mobile-trim-handle-end {
+  border-radius: 0 6px 6px 0;
+}
+
+.mobile-trim-handle-grip {
+  width: 3px;
+  height: 20px;
+  background: rgba(255,255,255,0.7);
+  border-radius: 2px;
+  box-shadow: -4px 0 0 rgba(255,255,255,0.7), 4px 0 0 rgba(255,255,255,0.7);
+}
+
+.mobile-trim-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+  transform: translateX(-1px);
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: 0 0 4px rgba(0,0,0,0.4);
+}
+
+.mobile-trim-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255,255,255,0.2);
+  pointer-events: none;
+}
