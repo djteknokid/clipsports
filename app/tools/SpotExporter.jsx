@@ -42,10 +42,12 @@ function TimelineTrack({
   const HANDLE_HIT = 14
 
   function secToX(sec) {
+    if (!winDur) return 0
     const w = ref.current?.clientWidth || 1
     return ((sec - winStart) / winDur) * w
   }
   function xToSec(x) {
+    if (!winDur) return 0
     const w = ref.current?.clientWidth || 1
     return Math.max(0, Math.min(duration, winStart + (x / w) * winDur))
   }
