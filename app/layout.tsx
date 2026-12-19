@@ -34,6 +34,16 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-P82MPSG2');`,
           }}
         />
+        {/* GA4 */}
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-VVWDFV6FCF" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-VVWDFV6FCF');`,
+          }}
+        />
         {/* AdSense */}
         <script
           async
