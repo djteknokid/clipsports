@@ -11,8 +11,8 @@ const VideoDownloader = dynamic(() => import("./tools/VideoDownloader"), { ssr: 
 const TOOLS = [
   {
     id: "download",
-    name: "Video Downloader",
-    headline: "Download your game footage.",
+    name: "YouTube Downloader",
+    headline: "Download your game footage from YouTube and Google Drive.",
     description: "Paste a YouTube or Google Drive link and save the video directly to your device.",
     cta: "Download Video",
     icon: (
@@ -89,16 +89,11 @@ export default function Home() {
       {/* Header */}
       <header className="lp-header lp-container">
         <button className="lp-logo" onClick={() => setActiveTool(null)}>
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
             <path d="M7 5L26 16L7 27Z" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
           </svg>
           <span>ClipSports</span>
         </button>
-        <nav className="lp-nav">
-          <a href="#tools" className="lp-nav-link">Tools</a>
-          <a href="#about" className="lp-nav-link">About</a>
-          <button className="lp-btn lp-btn-primary" onClick={() => setActiveTool("clip")}>Explore Tools</button>
-        </nav>
       </header>
 
       <main className="lp-container">
@@ -112,11 +107,6 @@ export default function Home() {
           <p className="lp-hero-desc">
             Download game footage, capture highlights, and create highlight reels.
           </p>
-          <div className="lp-benefits">
-            <span>✓ No account</span>
-            <span>✓ No cloud uploads</span>
-            <span>✓ Runs in your browser</span>
-          </div>
         </section>
 
         {/* Tools */}
