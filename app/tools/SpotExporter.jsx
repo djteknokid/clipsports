@@ -373,7 +373,22 @@ export default function SpotExporter() {
     return new Date().toISOString().slice(0, 10)
   }
 
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(url), 10000)
+  }
+
   async function saveBlob(handle, filename, blob) {
+    if (!handle) {
+      downloadBlob(blob, filename)
+      return
+    }
     const today = todayString()
     const dateDir = await handle.getDirectoryHandle(today, { create: true })
     const file = await dateDir.getFileHandle(filename, { create: true })
@@ -384,8 +399,8 @@ export default function SpotExporter() {
 
   async function exportAll() {
     if (!fileObj || clips.length === 0) return
-    const handle = dirHandle || await pickFolder()
-    if (!handle) return
+    const handle = isMobile ? null : (dirHandle || await pickFolder())
+    if (!isMobile && !handle) return
     setExporting(true)
     setExportResults([])
     setFfmpegProgress(0)
@@ -430,8 +445,8 @@ export default function SpotExporter() {
 
   async function exportAsOne() {
     if (!fileObj || clips.length === 0) return
-    const handle = dirHandle || await pickFolder()
-    if (!handle) return
+    const handle = isMobile ? null : (dirHandle || await pickFolder())
+    if (!isMobile && !handle) return
     setExportingOne(true)
     setFfmpegProgress(0)
     setFfmpegStatus('Loading ffmpeg…')
