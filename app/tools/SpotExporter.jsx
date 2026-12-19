@@ -311,6 +311,7 @@ export default function SpotExporter() {
   const [winEnd, setWinEnd] = useState(0)
   const [selectedClipId, setSelectedClipId] = useState(null)
   const [loading, setLoading] = useState(false)
+  const dragReorder = null
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
