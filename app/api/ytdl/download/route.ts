@@ -13,14 +13,17 @@ const QUALITY_MAP: Record<string, string> = {
 };
 
 function getYtDlpPath(): string {
-  // In production (Vercel), use the bundled Linux binary from the project root
   const bundled = join(process.cwd(), "bin", "yt-dlp");
-  if (existsSync(bundled)) {
-    try { chmodSync(bundled, 0o755); } catch {}
-    return bundled;
+  if (!existsSync(bundled)) return "yt-dlp"; // local dev fallback
+
+  // Vercel's /var/task is read-only — copy to /tmp so we can chmod+exec it
+  const tmp = join(tmpdir(), "yt-dlp");
+  if (!existsSync(tmp)) {
+    const { copyFileSync } = require("fs");
+    copyFileSync(bundled, tmp);
   }
-  // Fallback to system yt-dlp (local dev)
-  return "yt-dlp";
+  try { chmodSync(tmp, 0o755); } catch {}
+  return tmp;
 }
 
 export async function GET(req: NextRequest) {

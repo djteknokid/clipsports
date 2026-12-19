@@ -137,6 +137,7 @@ header p {
   cursor: pointer;
   transition: background 0.15s;
   font-family: inherit;
+  text-decoration: none;
 }
 .lp-btn-primary { background: var(--blue); color: #fff; }
 .lp-btn-primary:hover { background: var(--blue-hover); }
