@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import ytdl from "@distube/ytdl-core";
+import { Ytdl } from "@distube/ytdl-core";
 
-const QUALITY_MAP: Record<string, ytdl.videoFormat["quality"]> = {
-  "1080": "highestvideo",
-  "720":  "highestvideo",
-  "480":  "highestvideo",
-  "360":  "lowestvideo",
-};
+const ytdl = new Ytdl();
 
 function sanitize(s: string) {
   return s.replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "video";
@@ -20,11 +15,7 @@ export async function GET(req: NextRequest) {
 
   if (!url) return NextResponse.json({ error: "URL required" }, { status: 400 });
 
-  if (!ytdl.validateURL(url)) {
-    return NextResponse.json({ error: "Invalid YouTube URL" }, { status: 400 });
-  }
-
-  let info: ytdl.videoInfo;
+  let info: Awaited<ReturnType<typeof ytdl.getInfo>>;
   try {
     info = await ytdl.getInfo(url);
   } catch (err: unknown) {
@@ -32,53 +23,57 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 
-  const title = sanitize(info.videoDetails.title);
-  const ext = mode === "audio" ? "mp3" : "mp4";
-  const filename = `${title}.${ext}`;
+  const title = sanitize(info.videoDetails?.title ?? "video");
+  const maxHeight = parseInt(quality) || 720;
 
-  const qualityHeight: Record<string, number> = { "1080": 1080, "720": 720, "480": 480, "360": 360 };
-  const maxHeight = qualityHeight[quality] ?? 720;
+  let streamUrl: string | undefined;
+  let contentType: string;
+  let ext: string;
 
-  let stream: NodeJS.ReadableStream;
   if (mode === "audio") {
-    stream = ytdl(url, { filter: "audioonly", quality: "highestaudio" });
+    // Best audio-only stream
+    const fmt = info.formats
+      .filter((f) => !f.hasVideo && f.hasAudio && f.url)
+      .sort((a, b) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
+    streamUrl = fmt?.url;
+    contentType = "audio/mp4";
+    ext = "m4a";
   } else {
-    // Pick best video+audio format at or below the requested height
-    const format = ytdl.chooseFormat(info.formats, {
-      quality: "highestvideo",
-      filter: (f) =>
-        f.hasVideo &&
-        f.hasAudio &&
-        (f.height ?? 9999) <= maxHeight,
-    });
+    // Prefer combined video+audio at requested height
+    const combined = info.formats
+      .filter((f) => f.hasVideo && f.hasAudio && f.url && (f.height ?? 0) <= maxHeight)
+      .sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0];
 
-    if (format) {
-      stream = ytdl.downloadFromInfo(info, { format });
+    if (combined) {
+      streamUrl = combined.url;
     } else {
-      // Fallback: separate video+audio streams can't be muxed server-side without ffmpeg.
-      // Return the best available combined stream instead.
-      stream = ytdl.downloadFromInfo(info, {
-        filter: "audioandvideo",
-        quality: "highest",
-      });
+      // Fall back to video-only (no audio) — best available at height
+      const videoOnly = info.formats
+        .filter((f) => f.hasVideo && f.url && (f.height ?? 0) <= maxHeight)
+        .sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0];
+      streamUrl = videoOnly?.url;
     }
+    contentType = "video/mp4";
+    ext = "mp4";
   }
 
-  const webStream = new ReadableStream({
-    start(controller) {
-      stream.on("data", (chunk: Buffer) => controller.enqueue(chunk));
-      stream.on("end", () => controller.close());
-      stream.on("error", (err: Error) => controller.error(err));
-    },
-    cancel() {
-      (stream as NodeJS.ReadableStream & { destroy?: () => void }).destroy?.();
-    },
-  });
+  if (!streamUrl) {
+    return NextResponse.json({ error: "No downloadable stream found for this video" }, { status: 404 });
+  }
 
-  return new NextResponse(webStream, {
+  // Proxy the stream so the browser gets a proper filename via Content-Disposition
+  const upstream = await fetch(streamUrl);
+  if (!upstream.ok || !upstream.body) {
+    return NextResponse.json({ error: "Failed to fetch stream from YouTube" }, { status: 502 });
+  }
+
+  return new NextResponse(upstream.body, {
     headers: {
-      "Content-Type": mode === "audio" ? "audio/mpeg" : "video/mp4",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Type": contentType,
+      "Content-Disposition": `attachment; filename="${title}.${ext}"`,
+      ...(upstream.headers.get("content-length")
+        ? { "Content-Length": upstream.headers.get("content-length")! }
+        : {}),
     },
   });
 }
