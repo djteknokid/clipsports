@@ -394,7 +394,18 @@ export default function SpotExporter() {
   function selectClip(id) {
     setSelectedClipId(prev => prev === id ? null : id)
     const clip = clips.find(c => c.id === id)
-    if (clip) seekTo(clip.start)
+    if (!clip) return
+    seekTo(clip.start)
+    // Pan the timeline so the clip is visible and centered
+    const clipDur = clip.end - clip.start
+    const curWinDur = (winEnd === 0 ? 0 : winEnd) - winStart
+    // Use the current window size, but make sure it's at least as wide as the clip
+    const winDur = Math.max(curWinDur, clipDur * 1.5)
+    const mid = (clip.start + clip.end) / 2
+    const newStart = Math.max(0, mid - winDur / 2)
+    const newEnd = newStart + winDur
+    setWinStart(newStart)
+    setWinEnd(newEnd)
   }
 
   function onRowDragStart(e, fromIdx) {
