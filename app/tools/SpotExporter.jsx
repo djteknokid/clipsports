@@ -1,6 +1,18 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { getFFmpeg, fetchFile } from './ffmpeg'
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    setIsMobile(mq.matches)
+    const handler = (e) => setIsMobile(e.matches)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [])
+  return isMobile
+}
+
 const HIGHLIGHT_PAD = 5 // seconds each side
 
 function formatSecs(s) {
@@ -15,6 +27,7 @@ function formatSecs(s) {
 }
 
 export default function SpotExporter() {
+  const isMobile = useIsMobile()
   const [fileObj, setFileObj] = useState(null)
   const [fileName, setFileName] = useState('')
   const [duration, setDuration] = useState(0)
@@ -480,9 +493,161 @@ export default function SpotExporter() {
           <p className="drop-title">Drop a video file here</p>
           <p className="drop-sub">MP4 · MOV · MKV — stays on your device</p>
           <label className="btn-primary drop-browse">
-            Browse…
+            {isMobile ? 'Choose video' : 'Browse…'}
             <input type="file" accept="video/*" style={{ display: 'none' }} onChange={onFileInput} />
           </label>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Mobile layout ────────────────────────────────────────────────────────
+  if (isMobile) {
+    return (
+      <div className="se-mobile">
+        <div className="se-mobile-video">
+          <video
+            ref={videoRef}
+            className="player-video"
+            src={videoSrc}
+            onLoadedMetadata={e => setDuration(e.target.duration)}
+            onTimeUpdate={e => setCurrentTime(e.target.currentTime)}
+            onEnded={() => setPlaying(false)}
+            onPause={() => setPlaying(false)}
+            onPlay={() => setPlaying(true)}
+            playsInline
+          />
+        </div>
+
+        {/* Mobile controls */}
+        <div className="se-mobile-controls">
+          <div className="se-mobile-top">
+            <span className="player-filename">{fileName}</span>
+            <button className="btn-ghost btn-sm" onClick={() => { setFileObj(null); setClips([]) }}>Change</button>
+          </div>
+
+          <div className="se-mobile-transport">
+            <button className="se-mobile-seek" onClick={() => seekTo(currentTime - 5)}>⟨⟨</button>
+            <button className="btn-primary se-mobile-play" onClick={togglePlay}>
+              {playing ? '⏸' : '▶'}
+            </button>
+            <button className="se-mobile-seek" onClick={() => seekTo(currentTime + 5)}>⟩⟩</button>
+            <span className="se-mobile-time">{formatSecs(currentTime)}</span>
+            <div className="speed-group">
+              {[1, 1.5, 2].map(r => (
+                <button key={r} className={`speed-btn${playbackRate === r ? ' active' : ''}`} onClick={() => changeRate(r)}>
+                  {r === 1 ? '1×' : `${r}×`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile scrubber */}
+          <div
+            className="tl-scrubber se-mobile-scrubber"
+            ref={scrubberRef}
+            onMouseDown={onScrubberMouseDown}
+            onTouchStart={e => {
+              e.preventDefault()
+              const touch = e.touches[0]
+              const rect = scrubberRef.current.getBoundingClientRect()
+              const pct = (touch.clientX - rect.left) / rect.width
+              const sec = Math.max(0, Math.min(duration, pct * duration))
+              seekTo(sec)
+              if (videoRef.current) videoRef.current.pause()
+              function onMove(ev) {
+                const t = ev.touches[0]
+                const p = (t.clientX - rect.left) / rect.width
+                seekTo(Math.max(0, Math.min(duration, p * duration)))
+              }
+              function onEnd() {
+                window.removeEventListener('touchmove', onMove)
+                window.removeEventListener('touchend', onEnd)
+              }
+              window.addEventListener('touchmove', onMove, { passive: true })
+              window.addEventListener('touchend', onEnd)
+            }}
+          >
+            {clips.map(clip => {
+              const w = scrubberRef.current?.clientWidth || 0
+              if (!duration || !w) return null
+              const x1 = (clip.start / duration) * w
+              const x2 = (clip.end / duration) * w
+              return (
+                <div key={clip.id} className="tl-scrubber-clip" style={{ left: x1, width: Math.max(2, x2 - x1) }} />
+              )
+            })}
+            {duration > 0 && (() => {
+              const w = scrubberRef.current?.clientWidth || 300
+              const x = (currentTime / duration) * w
+              return <>
+                <div className="tl-scrubber-line" style={{ left: x }} />
+                <div className="tl-scrubber-head" style={{ left: x }} />
+              </>
+            })()}
+          </div>
+
+          {/* Big highlight button */}
+          <button
+            className={`se-mobile-highlight${highlightFlash ? ' flash' : ''}`}
+            onClick={() => dropHighlight(currentTime)}
+          >
+            ◆ Highlight
+          </button>
+        </div>
+
+        {/* Mobile clip list */}
+        <div className="se-mobile-queue">
+          <div className="clip-list-header">
+            <span className="clip-list-title">{clips.length} clip{clips.length !== 1 ? 's' : ''}</span>
+            {busy && ffmpegStatus
+              ? <span className="export-dir">{ffmpegStatus}{ffmpegProgress > 0 && ffmpegProgress < 100 ? ` ${ffmpegProgress}%` : ''}</span>
+              : dirHandle
+                ? <span className="export-dir">→ {dirHandle.name}/</span>
+                : null
+            }
+          </div>
+
+          {clips.length === 0 ? (
+            <div className="se-queue-empty">
+              <p>No clips yet — tap Highlight while watching.</p>
+            </div>
+          ) : (
+            clips.map((clip, idx) => {
+              const result = exportResults.find(r => r.index === idx)
+              const selected = clip.id === selectedClipId
+              return (
+                <div
+                  key={clip.id}
+                  className={`clip-row${selected ? ' selected' : ''}${result ? (result.ok ? ' exported' : ' export-err') : ''}`}
+                  onClick={() => selectClip(clip.id)}
+                >
+                  <span className="clip-num">{idx + 1}</span>
+                  <input
+                    className="clip-label-input"
+                    value={clip.name}
+                    onChange={e => renameClip(clip.id, e.target.value)}
+                    onClick={e => e.stopPropagation()}
+                    placeholder={`clip ${idx + 1}`}
+                  />
+                  <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
+                  {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
+                  <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }}>×</button>
+                </div>
+              )
+            })
+          )}
+
+          {clips.length > 0 && (
+            <div className="clip-actions">
+              <button className="btn-primary export-btn" disabled={busy} onClick={exportAsOne}>
+                {exportingOne ? ffmpegStatus || 'Merging…' : 'Export as one clip'}
+              </button>
+              <button className="btn-ghost export-btn" disabled={busy} onClick={exportAll}>
+                {exporting ? ffmpegStatus || 'Exporting…' : `Export ${clips.length} separately`}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     )
