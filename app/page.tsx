@@ -3,20 +3,6 @@ import "./tools/clipsports.css";
 
 const TOOLS = [
   {
-    id: "download",
-    href: "/downloader",
-    name: "YouTube Downloader",
-    headline: "Download your game footage from YouTube and Google Drive.",
-    description: "Paste a YouTube or Google Drive link and save your game footage.",
-    cta: "Download Video",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    ),
-    featured: false,
-  },
-  {
     id: "clip",
     href: "/clip",
     name: "Clip Extractor",
