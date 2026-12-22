@@ -3,6 +3,8 @@
 import Link from "next/link";
 import "./tools/clipsports.css";
 
+declare const gtag: (...args: unknown[]) => void;
+
 const TOOLS = [
   {
     id: "clip",
@@ -140,6 +142,9 @@ export default function Home() {
               <Link
                 href={t.href}
                 className={`lp-btn lp-tool-btn ${t.featured ? "lp-btn-primary" : "lp-btn-outline"}`}
+                onClick={() => {
+                  if (typeof gtag !== "undefined") gtag("event", "tool_cta_clicked", { tool_id: t.id });
+                }}
               >
                 {t.cta} <span>→</span>
               </Link>

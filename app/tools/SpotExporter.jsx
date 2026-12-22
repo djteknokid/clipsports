@@ -356,6 +356,7 @@ export default function SpotExporter() {
     setFileObj(file)
     setFileName(file.name.replace(/\.[^.]+$/, ''))
     setVideoSrc(objUrl)
+    if (typeof gtag !== 'undefined') gtag('event', 'video_loaded', { file_type: file.type })
   }
 
   function onDrop(e) {
