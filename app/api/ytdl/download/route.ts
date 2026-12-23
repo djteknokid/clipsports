@@ -5,6 +5,15 @@ function sanitize(s: string) {
 }
 
 export async function GET(req: NextRequest) {
+  try {
+    return await handler(req);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}
+
+async function handler(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const url = searchParams.get("url");
   const quality = searchParams.get("quality") || "720";

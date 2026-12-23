@@ -33,7 +33,14 @@ export default function VideoDownloader() {
       });
 
       const res = await fetch(`/api/ytdl/download?${params}`);
-      const data = await res.json();
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        setError("Server error — please try again");
+        return;
+      }
 
       if (!res.ok || data.error) {
         setError(data.error || "Failed to get download link");
