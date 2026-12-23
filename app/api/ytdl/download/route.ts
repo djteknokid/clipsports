@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Ytdl } from "@distube/ytdl-core";
-
-const ytdl = new Ytdl();
+import ytdl from "ytdl-core";
 
 function sanitize(s: string) {
   return s.replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "video";
@@ -15,7 +13,7 @@ export async function GET(req: NextRequest) {
 
   if (!url) return NextResponse.json({ error: "URL required" }, { status: 400 });
 
-  let info;
+  let info: ytdl.videoInfo;
   try {
     info = await ytdl.getInfo(url);
   } catch (err: unknown) {
@@ -26,11 +24,11 @@ export async function GET(req: NextRequest) {
   const title = sanitize(info.videoDetails?.title ?? "video");
   const maxHeight = parseInt(quality) || 720;
 
-  let chosenFormat;
+  let chosenFormat: ytdl.videoFormat | undefined;
   let ext: string;
 
   if (mode === "audio") {
-    chosenFormat = info.formats.filter(f => !f.hasVideo && f.hasAudio).sort((a, b) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
+    chosenFormat = ytdl.filterFormats(info.formats, "audioonly").sort((a, b) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
     if (!chosenFormat) return NextResponse.json({ error: "No audio format found" }, { status: 500 });
     ext = "m4a";
   } else {
