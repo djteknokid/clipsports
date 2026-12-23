@@ -1,11 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// require() bypasses tsc's broken resolution of @distube/ytdl-core v5 .d.ts files
-// (they re-export from .ts source paths that tsc cannot find in nodeModules)
-// eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-explicit-any
-const { Ytdl } = require("@distube/ytdl-core") as { Ytdl: new () => any };
-const ytdl = new Ytdl();
-
 function sanitize(s: string) {
   return s.replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "video";
 }
@@ -17,6 +11,11 @@ export async function GET(req: NextRequest) {
   const mode = searchParams.get("mode") || "video";
 
   if (!url) return NextResponse.json({ error: "URL required" }, { status: 400 });
+
+  // Dynamic import of ESM-only package avoids tsc resolving its broken .d.ts re-exports
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { Ytdl } = await import("@distube/ytdl-core") as any;
+  const ytdl = new Ytdl();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let info: any;
