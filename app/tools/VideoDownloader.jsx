@@ -40,19 +40,9 @@ export default function VideoDownloader() {
         return;
       }
 
-      // Fetch the stream URL directly from the browser (bypasses server IP blocks)
-      const fileRes = await fetch(data.streamUrl);
-      if (!fileRes.ok) throw new Error("Failed to fetch video stream");
-
-      const blob = await fileRes.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = data.filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
+      // Open the signed YouTube stream URL directly in a new tab.
+      // The browser downloads it natively — no CORS fetch needed.
+      window.open(data.streamUrl, "_blank");
       setDone(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Download failed");
