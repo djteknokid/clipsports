@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Ytdl } from "@distube/ytdl-core";
+import type { VideoFormat } from "@distube/ytdl-core";
 
 const ytdl = new Ytdl();
 
@@ -26,39 +27,40 @@ export async function GET(req: NextRequest) {
   const title = sanitize(info.videoDetails?.title ?? "video");
   const maxHeight = parseInt(quality) || 720;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let stream: ReturnType<typeof ytdl.download>;
+  let chosenFormat: VideoFormat;
   let contentType: string;
   let ext: string;
 
   if (mode === "audio") {
     const audioFormat = info.formats
-      .filter((f) => !f.hasVideo && f.hasAudio)
-      .sort((a, b) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
+      .filter((f: VideoFormat) => !f.hasVideo && f.hasAudio)
+      .sort((a: VideoFormat, b: VideoFormat) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
 
     if (!audioFormat) {
       return NextResponse.json({ error: "No audio format found" }, { status: 500 });
     }
-    stream = ytdl.download(url, { format: audioFormat });
+    chosenFormat = audioFormat;
     contentType = "audio/mp4";
     ext = "m4a";
   } else {
     // YouTube no longer provides combined (video+audio) formats — serve video-only stream
     const videoFormat =
       info.formats
-        .filter((f) => f.hasVideo && !f.hasAudio && (f.height ?? 0) <= maxHeight)
-        .sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0] ??
+        .filter((f: VideoFormat) => f.hasVideo && !f.hasAudio && (f.height ?? 0) <= maxHeight)
+        .sort((a: VideoFormat, b: VideoFormat) => (b.height ?? 0) - (a.height ?? 0))[0] ??
       info.formats
-        .filter((f) => f.hasVideo)
-        .sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0];
+        .filter((f: VideoFormat) => f.hasVideo)
+        .sort((a: VideoFormat, b: VideoFormat) => (b.height ?? 0) - (a.height ?? 0))[0];
 
     if (!videoFormat) {
       return NextResponse.json({ error: "No video format found" }, { status: 500 });
     }
-    stream = ytdl.download(url, { format: videoFormat });
+    chosenFormat = videoFormat;
     contentType = videoFormat.mimeType?.split(";")[0] ?? "video/mp4";
     ext = videoFormat.container ?? "mp4";
   }
+
+  const stream = ytdl.download(url, { format: chosenFormat });
 
   const webStream = new ReadableStream({
     start(controller) {
