@@ -12,7 +12,6 @@ export async function GET(req: NextRequest) {
 
   if (!url) return NextResponse.json({ error: "URL required" }, { status: 400 });
 
-  // Dynamic import of ESM-only package avoids tsc resolving its broken .d.ts re-exports
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { Ytdl } = await import("@distube/ytdl-core") as any;
   const ytdl = new Ytdl();
@@ -31,41 +30,32 @@ export async function GET(req: NextRequest) {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let chosenFormat: any;
-  let contentType: string;
   let ext: string;
 
   if (mode === "audio") {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     chosenFormat = info.formats.filter((f: any) => !f.hasVideo && f.hasAudio).sort((a: any, b: any) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
     if (!chosenFormat) return NextResponse.json({ error: "No audio format found" }, { status: 500 });
-    contentType = "audio/mp4";
     ext = "m4a";
   } else {
-    // YouTube no longer provides combined (video+audio) formats — serve video-only stream
+    // YouTube no longer provides combined (video+audio) formats
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     chosenFormat = info.formats.filter((f: any) => f.hasVideo && !f.hasAudio && (f.height ?? 0) <= maxHeight).sort((a: any, b: any) => (b.height ?? 0) - (a.height ?? 0))[0]
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ?? info.formats.filter((f: any) => f.hasVideo).sort((a: any, b: any) => (b.height ?? 0) - (a.height ?? 0))[0];
     if (!chosenFormat) return NextResponse.json({ error: "No video format found" }, { status: 500 });
-    contentType = chosenFormat.mimeType?.split(";")[0] ?? "video/mp4";
     ext = chosenFormat.container ?? "mp4";
   }
 
-  const stream = ytdl.download(url, { format: chosenFormat });
+  if (!chosenFormat.url) {
+    return NextResponse.json({ error: "No direct URL available for this format" }, { status: 500 });
+  }
 
-  const webStream = new ReadableStream({
-    start(controller) {
-      stream.on("data", (chunk: Buffer) => controller.enqueue(chunk));
-      stream.on("end", () => controller.close());
-      stream.on("error", (err: Error) => controller.error(err));
-    },
-    cancel() { stream.destroy(); },
-  });
-
-  return new NextResponse(webStream, {
-    headers: {
-      "Content-Type": contentType,
-      "Content-Disposition": `attachment; filename="${title}.${ext}"`,
-    },
+  // Return the signed stream URL + metadata to the client.
+  // The browser fetches it directly — bypasses server IP blocks from YouTube.
+  return NextResponse.json({
+    streamUrl: chosenFormat.url,
+    filename: `${title}.${ext}`,
+    mimeType: chosenFormat.mimeType?.split(";")[0] ?? (mode === "audio" ? "audio/mp4" : "video/mp4"),
   });
 }

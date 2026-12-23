@@ -14,27 +14,51 @@ export default function VideoDownloader() {
   const [url, setUrl] = useState("");
   const [selectedQuality, setSelectedQuality] = useState("720");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
-  function handleDownload(e) {
+  async function handleDownload(e) {
     e.preventDefault();
     if (!url.trim()) return;
     setError("");
     setDone(false);
+    setLoading(true);
 
-    const isAudio = selectedQuality === "audio";
-    const params = new URLSearchParams({
-      url,
-      quality: isAudio ? "1080" : selectedQuality,
-      mode: isAudio ? "audio" : "video",
-    });
-    const a = document.createElement("a");
-    a.href = `/api/ytdl/download?${params}`;
-    a.download = "";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setDone(true);
+    try {
+      const isAudio = selectedQuality === "audio";
+      const params = new URLSearchParams({
+        url,
+        quality: isAudio ? "1080" : selectedQuality,
+        mode: isAudio ? "audio" : "video",
+      });
+
+      const res = await fetch(`/api/ytdl/download?${params}`);
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        setError(data.error || "Failed to get download link");
+        return;
+      }
+
+      // Fetch the stream URL directly from the browser (bypasses server IP blocks)
+      const fileRes = await fetch(data.streamUrl);
+      if (!fileRes.ok) throw new Error("Failed to fetch video stream");
+
+      const blob = await fileRes.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = data.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Download failed");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const selected = QUALITY_OPTIONS.find(o => o.id === selectedQuality);
@@ -68,11 +92,11 @@ export default function VideoDownloader() {
 
         <button
           type="submit"
-          disabled={!url.trim()}
+          disabled={!url.trim() || loading}
           className="btn-primary export-btn"
           style={{ marginTop: 4 }}
         >
-          {done ? "✓ Download started" : `Download ${selected?.label} ${selected?.sub}`}
+          {loading ? "Preparing download…" : done ? "✓ Download started" : `Download ${selected?.label} ${selected?.sub}`}
         </button>
       </form>
 
