@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import "../tools/clipsports.css";
+import DownloaderClient from "./DownloaderClient";
 
 export const metadata: Metadata = {
   title: "YouTube Video Downloader — Free, No Account",
   description: "Download YouTube videos as MP4 or audio. Free, no account required.",
   robots: { index: false, follow: false },
 };
-
-const VideoDownloader = dynamic(() => import("../tools/VideoDownloader"), { ssr: false });
 
 export default function DownloaderPage() {
   return (
@@ -23,7 +20,7 @@ export default function DownloaderPage() {
             </div>
           </div>
         </header>
-        <VideoDownloader />
+        <DownloaderClient />
       </div>
     </div>
   );
