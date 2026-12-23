@@ -15,8 +15,7 @@ export async function GET(req: NextRequest) {
 
   if (!url) return NextResponse.json({ error: "URL required" }, { status: 400 });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let info: any;
+  let info;
   try {
     info = await ytdl.getInfo(url);
   } catch (err: unknown) {
@@ -27,21 +26,17 @@ export async function GET(req: NextRequest) {
   const title = sanitize(info.videoDetails?.title ?? "video");
   const maxHeight = parseInt(quality) || 720;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let chosenFormat: any;
+  let chosenFormat;
   let ext: string;
 
   if (mode === "audio") {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    chosenFormat = info.formats.filter((f: any) => !f.hasVideo && f.hasAudio).sort((a: any, b: any) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
+    chosenFormat = info.formats.filter(f => !f.hasVideo && f.hasAudio).sort((a, b) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
     if (!chosenFormat) return NextResponse.json({ error: "No audio format found" }, { status: 500 });
     ext = "m4a";
   } else {
-    // YouTube no longer provides combined (video+audio) formats
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    chosenFormat = info.formats.filter((f: any) => f.hasVideo && !f.hasAudio && (f.height ?? 0) <= maxHeight).sort((a: any, b: any) => (b.height ?? 0) - (a.height ?? 0))[0]
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ?? info.formats.filter((f: any) => f.hasVideo).sort((a: any, b: any) => (b.height ?? 0) - (a.height ?? 0))[0];
+    chosenFormat =
+      info.formats.filter(f => f.hasVideo && !f.hasAudio && (f.height ?? 0) <= maxHeight).sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0] ??
+      info.formats.filter(f => f.hasVideo).sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0];
     if (!chosenFormat) return NextResponse.json({ error: "No video format found" }, { status: 500 });
     ext = chosenFormat.container ?? "mp4";
   }
