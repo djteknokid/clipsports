@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import ytdl from "@distube/ytdl-core";
+import { Ytdl } from "@distube/ytdl-core";
+
+const ytdl = new Ytdl();
 
 function sanitize(s: string) {
   return s.replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "video";
@@ -24,50 +26,55 @@ export async function GET(req: NextRequest) {
   const title = sanitize(info.videoDetails?.title ?? "video");
   const maxHeight = parseInt(quality) || 720;
 
-  let streamUrl: string | undefined;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let stream: ReturnType<typeof ytdl.download>;
   let contentType: string;
   let ext: string;
 
   if (mode === "audio") {
-    const fmt = info.formats
-      .filter((f) => !f.hasVideo && f.hasAudio && f.url)
+    const audioFormat = info.formats
+      .filter((f) => !f.hasVideo && f.hasAudio)
       .sort((a, b) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0];
-    streamUrl = fmt?.url;
+
+    if (!audioFormat) {
+      return NextResponse.json({ error: "No audio format found" }, { status: 500 });
+    }
+    stream = ytdl.download(url, { format: audioFormat });
     contentType = "audio/mp4";
     ext = "m4a";
   } else {
-    const combined = info.formats
-      .filter((f) => f.hasVideo && f.hasAudio && f.url && (f.height ?? 0) <= maxHeight)
-      .sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0];
-
-    if (combined) {
-      streamUrl = combined.url;
-    } else {
-      const videoOnly = info.formats
-        .filter((f) => f.hasVideo && f.url && (f.height ?? 0) <= maxHeight)
+    // YouTube no longer provides combined (video+audio) formats — serve video-only stream
+    const videoFormat =
+      info.formats
+        .filter((f) => f.hasVideo && !f.hasAudio && (f.height ?? 0) <= maxHeight)
+        .sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0] ??
+      info.formats
+        .filter((f) => f.hasVideo)
         .sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0];
-      streamUrl = videoOnly?.url;
+
+    if (!videoFormat) {
+      return NextResponse.json({ error: "No video format found" }, { status: 500 });
     }
-    contentType = "video/mp4";
-    ext = "mp4";
+    stream = ytdl.download(url, { format: videoFormat });
+    contentType = videoFormat.mimeType?.split(";")[0] ?? "video/mp4";
+    ext = videoFormat.container ?? "mp4";
   }
 
-  if (!streamUrl) {
-    return NextResponse.json({ error: "No downloadable stream found for this video" }, { status: 404 });
-  }
+  const webStream = new ReadableStream({
+    start(controller) {
+      stream.on("data", (chunk: Buffer) => controller.enqueue(chunk));
+      stream.on("end", () => controller.close());
+      stream.on("error", (err: Error) => controller.error(err));
+    },
+    cancel() {
+      stream.destroy();
+    },
+  });
 
-  const upstream = await fetch(streamUrl);
-  if (!upstream.ok || !upstream.body) {
-    return NextResponse.json({ error: "Failed to fetch stream from YouTube" }, { status: 502 });
-  }
-
-  return new NextResponse(upstream.body, {
+  return new NextResponse(webStream, {
     headers: {
       "Content-Type": contentType,
       "Content-Disposition": `attachment; filename="${title}.${ext}"`,
-      ...(upstream.headers.get("content-length")
-        ? { "Content-Length": upstream.headers.get("content-length")! }
-        : {}),
     },
   });
 }
