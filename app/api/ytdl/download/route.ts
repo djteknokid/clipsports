@@ -1,29 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Ytdl } from "@distube/ytdl-core";
+
+const ytdl = new Ytdl();
 
 function sanitize(s: string) {
   return s.replace(/[^a-zA-Z0-9 _-]/g, "").trim() || "video";
 }
 
 export async function GET(req: NextRequest) {
-  try {
-    return await handler(req);
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: msg }, { status: 500 });
-  }
-}
-
-async function handler(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const url = searchParams.get("url");
   const quality = searchParams.get("quality") || "720";
   const mode = searchParams.get("mode") || "video";
 
   if (!url) return NextResponse.json({ error: "URL required" }, { status: 400 });
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { Ytdl } = await import("@distube/ytdl-core") as any;
-  const ytdl = new Ytdl();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let info: any;
@@ -60,11 +50,8 @@ async function handler(req: NextRequest) {
     return NextResponse.json({ error: "No direct URL available for this format" }, { status: 500 });
   }
 
-  // Return the signed stream URL + metadata to the client.
-  // The browser fetches it directly — bypasses server IP blocks from YouTube.
   return NextResponse.json({
     streamUrl: chosenFormat.url,
     filename: `${title}.${ext}`,
-    mimeType: chosenFormat.mimeType?.split(";")[0] ?? (mode === "audio" ? "audio/mp4" : "video/mp4"),
   });
 }
