@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const WORKER_URL = "https://clipsports-ytdl.clipsports.workers.dev";
+const VPS_URL = "http://162.243.232.185:8000";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const params = new URLSearchParams({ url, quality, mode });
-    const res = await fetch(`${WORKER_URL}?${params}`);
+    const res = await fetch(`${VPS_URL}/info?${params}`);
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch (err) {
