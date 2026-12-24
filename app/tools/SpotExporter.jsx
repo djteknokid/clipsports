@@ -313,6 +313,10 @@ export default function SpotExporter() {
   const [selectedClipId, setSelectedClipId] = useState(null)
   const [loading, setLoading] = useState(false)
   const [editingClipId, setEditingClipId] = useState(null)
+  const [sourceTab, setSourceTab] = useState('file') // 'file' | 'youtube'
+  const [ytInput, setYtInput] = useState('')
+  const [ytLoading, setYtLoading] = useState(false)
+  const [ytError, setYtError] = useState('')
   const dragReorder = null
 
   // Flash feedback when H is pressed
@@ -359,9 +363,33 @@ export default function SpotExporter() {
     if (typeof gtag !== 'undefined') gtag('event', 'video_loaded', { file_type: file.type })
   }
 
-  function onDrop(e) {
+  async function loadYouTube(e) {
     e.preventDefault()
-    setDragOver(false)
+    if (!ytInput.trim()) return
+    setYtError('')
+    setYtLoading(true)
+    try {
+      const params = new URLSearchParams({ url: ytInput.trim(), quality: '720', mode: 'video' })
+      const res = await fetch(`/api/ytdl/download?${params}`)
+      const data = await res.json()
+      if (data.error) { setYtError(data.error); return }
+      setClips([])
+      setExportResults([])
+      setWinStart(0)
+      setWinEnd(0)
+      setCurrentTime(0)
+      setDuration(0)
+      setFileObj({})
+      setFileName(data.filename?.replace(/\.[^.]+$/, '') || 'YouTube video')
+      setVideoSrc(data.streamUrl)
+    } catch (err) {
+      setYtError(err.message || 'Failed to load YouTube video')
+    } finally {
+      setYtLoading(false)
+    }
+  }
+
+  function onDrop(e) {
     const file = e.dataTransfer.files[0]
     if (file) loadFile(file)
   }
@@ -627,26 +655,66 @@ export default function SpotExporter() {
   if (!fileObj) {
     return (
       <div
-        className={`drop-zone${dragOver ? ' drag-over' : ''}`}
-        onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+        className={`drop-zone${dragOver && sourceTab === 'file' ? ' drag-over' : ''}`}
+        onDragOver={e => { if (sourceTab === 'file') { e.preventDefault(); setDragOver(true) } }}
         onDragLeave={() => setDragOver(false)}
-        onDrop={onDrop}
+        onDrop={sourceTab === 'file' ? onDrop : undefined}
       >
-        {loading ? (
-          <div className="drop-zone-inner">
-            <div className="drop-loading-spinner" />
-            <p className="drop-title">Loading video…</p>
-            <p className="drop-sub">Reading from your library</p>
-          </div>
+        {/* Source tabs */}
+        <div style={{ display: 'flex', gap: 0, marginBottom: 20, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)', alignSelf: 'center' }}>
+          <button
+            type="button"
+            onClick={() => setSourceTab('file')}
+            style={{ flex: 1, padding: '8px 20px', fontSize: 13, fontWeight: 600, background: sourceTab === 'file' ? 'var(--accent)' : 'transparent', color: sourceTab === 'file' ? '#fff' : 'var(--text-muted)', border: 'none', cursor: 'pointer' }}
+          >
+            Upload file
+          </button>
+          <button
+            type="button"
+            onClick={() => setSourceTab('youtube')}
+            style={{ flex: 1, padding: '8px 20px', fontSize: 13, fontWeight: 600, background: sourceTab === 'youtube' ? 'var(--accent)' : 'transparent', color: sourceTab === 'youtube' ? '#fff' : 'var(--text-muted)', border: 'none', cursor: 'pointer' }}
+          >
+            YouTube link
+          </button>
+        </div>
+
+        {sourceTab === 'file' ? (
+          loading ? (
+            <div className="drop-zone-inner">
+              <div className="drop-loading-spinner" />
+              <p className="drop-title">Loading video…</p>
+              <p className="drop-sub">Reading from your library</p>
+            </div>
+          ) : (
+            <div className="drop-zone-inner">
+              <div className="drop-icon">🎬</div>
+              <p className="drop-title">Drop a video file here</p>
+              <p className="drop-sub">MP4 · MOV · MKV — stays on your device</p>
+              <label className="btn-primary drop-browse">
+                {isMobile ? 'Choose video' : 'Browse…'}
+                <input type="file" accept="video/*" style={{ display: 'none' }} onChange={onFileInput} />
+              </label>
+            </div>
+          )
         ) : (
           <div className="drop-zone-inner">
-            <div className="drop-icon">🎬</div>
-            <p className="drop-title">Drop a video file here</p>
-            <p className="drop-sub">MP4 · MOV · MKV — stays on your device</p>
-            <label className="btn-primary drop-browse">
-              {isMobile ? 'Choose video' : 'Browse…'}
-              <input type="file" accept="video/*" style={{ display: 'none' }} onChange={onFileInput} />
-            </label>
+            <div className="drop-icon">▶️</div>
+            <p className="drop-title">Paste a YouTube URL</p>
+            <p className="drop-sub">Watch and clip highlights directly from YouTube</p>
+            <form onSubmit={loadYouTube} style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 420 }}>
+              <input
+                type="text"
+                placeholder="https://www.youtube.com/watch?v=..."
+                value={ytInput}
+                onChange={e => { setYtInput(e.target.value); setYtError('') }}
+                className="merge-name-input"
+                style={{ fontSize: 14, padding: '12px 14px' }}
+              />
+              <button type="submit" disabled={!ytInput.trim() || ytLoading} className="btn-primary">
+                {ytLoading ? 'Loading…' : 'Load video'}
+              </button>
+              {ytError && <p style={{ color: 'var(--error)', fontSize: 13, margin: 0 }}>{ytError}</p>}
+            </form>
           </div>
         )}
       </div>
