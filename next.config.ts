@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@distube/ytdl-core"],
   async headers() {
     const coHeaders = [
       { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
