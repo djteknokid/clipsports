@@ -23,15 +23,28 @@ function parseYouTubeId(input: string) {
   return null;
 }
 
+function truncateUrl(url: string, max = 36) {
+  return url.length > max ? url.slice(0, max) + "..." : url;
+}
+
 export default function ClipClient() {
   const [mode, setMode] = useState<Mode>(null);
   const [ytUrl, setYtUrl] = useState("");
   const [ytError, setYtError] = useState("");
   const [initialVideoId, setInitialVideoId] = useState<string | null>(null);
+  const [clipboardUrl, setClipboardUrl] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (typeof gtag !== "undefined") gtag("event", "clip_tool_opened");
+  }, []);
+
+  // Check clipboard for a YouTube URL on mount
+  useEffect(() => {
+    if (!navigator?.clipboard?.readText) return;
+    navigator.clipboard.readText().then(text => {
+      if (text && parseYouTubeId(text)) setClipboardUrl(text.trim());
+    }).catch(() => {});
   }, []);
 
   function handleYtSubmit(e: React.FormEvent) {
@@ -43,47 +56,64 @@ export default function ClipClient() {
     setMode("youtube");
   }
 
+  function handleClipboardPaste() {
+    if (!clipboardUrl) return;
+    const id = parseYouTubeId(clipboardUrl);
+    if (!id) return;
+    setInitialVideoId(id);
+    setMode("youtube");
+  }
+
   if (mode === "file") return <SpotExporter />;
   if (mode === "youtube") return <YouTubeMarker initialVideoId={initialVideoId as string} />;
 
   return (
-    <div className="clip-entry-box">
-      {/* Upload a video file */}
-      <button className="clip-entry-row" onClick={() => setMode("file")}>
-        <div className="clip-entry-row-icon">🎬</div>
-        <div className="clip-entry-row-text">
-          <p className="drop-title">Upload a video</p>
-          <p className="drop-sub">MP4 · MOV · MKV — stays on your device</p>
-        </div>
-        <span className="btn-primary clip-entry-btn">Choose file →</span>
-      </button>
-
-      <div className="clip-entry-sep"><span>or</span></div>
-
-      {/* YouTube — inline URL input */}
-      <div className="clip-entry-row clip-entry-row-yt">
-        <div className="clip-entry-row-icon">
-          <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="10" fill="#ff0000" opacity="0.08"/>
-            <path d="M16 13.5l13 6.5-13 6.5V13.5Z" fill="#ff0000"/>
+    <div className="clip-entry-wrap">
+      {/* Clipboard banner */}
+      {clipboardUrl && (
+        <div className="clip-clipboard-banner">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-2"/>
           </svg>
+          <span>Copied link detected: <em>{truncateUrl(clipboardUrl)}</em></span>
+          <button className="clip-clipboard-paste-btn" onClick={handleClipboardPaste}>Paste</button>
         </div>
-        <div className="clip-entry-row-text">
-          <p className="drop-title">Paste a YouTube link</p>
-          <p className="drop-sub">Game footage from a coach, club, or parent</p>
-        </div>
-        <form onSubmit={handleYtSubmit} className="clip-entry-yt-form">
-          <input
-            ref={inputRef}
-            type="text"
-            className="merge-name-input"
-            placeholder="https://youtube.com/watch?v=..."
-            value={ytUrl}
-            onChange={e => { setYtUrl(e.target.value); setYtError(""); }}
-          />
+      )}
+
+      {/* Main card */}
+      <div className="clip-entry-card-v2">
+        <h2 className="clip-entry-title">Upload Video or<br />Paste YouTube Link</h2>
+        <p className="clip-entry-subtitle">MP4 · MOV · MKV (stays on device) · Game footage from coach, club, or parent</p>
+
+        {/* Browse file */}
+        <button className="clip-entry-primary-btn" onClick={() => setMode("file")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          Browse file
+        </button>
+        <p className="clip-entry-hint">MP4, MOV, MKV · Stays on your device</p>
+
+        <div className="clip-entry-or">— or —</div>
+
+        {/* YouTube input */}
+        <form onSubmit={handleYtSubmit} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="clip-entry-url-row">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, color: "var(--muted)" }}>
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+            <input
+              ref={inputRef}
+              type="text"
+              className="clip-entry-url-input"
+              placeholder="Paste YouTube video link..."
+              value={ytUrl}
+              onChange={e => { setYtUrl(e.target.value); setYtError(""); }}
+            />
+          </div>
           {ytError && <p className="ym-url-error" style={{ margin: 0 }}>{ytError}</p>}
-          <button type="submit" className="btn-primary clip-entry-btn" style={{ pointerEvents: "auto", whiteSpace: "nowrap" }}>
-            Load →
+          <button type="submit" className="clip-entry-primary-btn">
+            Load video
           </button>
         </form>
       </div>

@@ -1446,134 +1446,179 @@ header p {
 
 /* ── Clip Highlights combined entry ─────────────────────────────────────── */
 
-.clip-entry-box {
-  background: #fff;
-  border: 2px solid #e4e7ec;
-  border-radius: 16px;
-  overflow: hidden;
-  max-width: 580px;
+.clip-entry-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
   margin: 0 auto;
 }
 
-.clip-entry-row {
+.clip-clipboard-banner {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px 24px;
+  gap: 8px;
   width: 100%;
-  background: none;
-  border: none;
-  font-family: inherit;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.12s;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #1e40af;
 }
 
-.clip-entry-row:hover {
-  background: #f7f8fa;
-}
-
-.clip-entry-row-yt {
-  cursor: default;
-}
-
-.clip-entry-row-icon {
+.clip-clipboard-banner svg {
   flex-shrink: 0;
-  font-size: 24px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
+  color: #3b82f6;
 }
 
-.clip-entry-row-text {
+.clip-clipboard-banner span {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.clip-entry-row-text .drop-title {
-  margin: 0 0 2px;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.clip-entry-row-text .drop-sub {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.clip-entry-sep {
-  display: flex;
-  align-items: center;
-  padding: 0 24px;
-  color: var(--muted);
-  font-size: 12px;
+.clip-clipboard-banner em {
+  font-style: normal;
   font-weight: 500;
 }
 
-.clip-entry-sep::before,
-.clip-entry-sep::after {
+.clip-clipboard-paste-btn {
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  color: #1e40af;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: background 0.12s;
+  font-family: inherit;
+}
+
+.clip-clipboard-paste-btn:hover {
+  background: #dbeafe;
+}
+
+.clip-entry-card-v2 {
+  width: 100%;
+  background: #fff;
+  border: 2px solid #e4e7ec;
+  border-radius: 20px;
+  padding: 32px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.clip-entry-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-align: center;
+  margin: 0 0 10px;
+  color: var(--fg);
+}
+
+.clip-entry-subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.clip-entry-primary-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 20px;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.clip-entry-primary-btn:hover { opacity: 0.88; }
+
+.clip-entry-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 6px 0 0;
+  text-align: center;
+}
+
+.clip-entry-or {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: center;
+  justify-content: center;
+}
+
+.clip-entry-or::before,
+.clip-entry-or::after {
   content: '';
   flex: 1;
   height: 1px;
   background: #e4e7ec;
 }
 
-.clip-entry-sep span {
-  padding: 0 10px;
-}
-
-.clip-entry-yt-form {
+.clip-entry-url-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+  gap: 10px;
+  width: 100%;
+  background: #fff;
+  border: 1.5px solid #e4e7ec;
+  border-radius: 10px;
+  padding: 10px 14px;
+  transition: border-color 0.15s;
+}
+
+.clip-entry-url-row:focus-within {
+  border-color: var(--blue);
+}
+
+.clip-entry-url-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--fg);
+  background: transparent;
   min-width: 0;
 }
 
-.clip-entry-yt-form .merge-name-input {
-  width: 160px;
-  min-width: 0;
-  font-size: 13px;
+.clip-entry-url-input::placeholder {
+  color: var(--muted);
 }
 
-.clip-entry-btn {
-  pointer-events: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.clip-entry-row-yt .clip-entry-btn {
-  pointer-events: auto;
-}
-
-@media (max-width: 640px) {
-  .clip-entry-row {
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 16px;
-  }
-
-  .clip-entry-row-icon {
-    font-size: 20px;
-  }
-
-  .clip-entry-row-text {
-    flex: 1 1 auto;
-  }
-
-  .clip-entry-yt-form {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .clip-entry-yt-form .merge-name-input {
-    width: 100%;
-  }
-
-  .clip-entry-row-yt .clip-entry-btn {
-    width: 100%;
-  }
-}
+/* Remove old entry styles */
+.clip-entry-box,
+.clip-entry-row,
+.clip-entry-row-yt,
+.clip-entry-row-icon,
+.clip-entry-row-text,
+.clip-entry-sep,
+.clip-entry-yt-form,
+.clip-entry-btn { display: none; }
