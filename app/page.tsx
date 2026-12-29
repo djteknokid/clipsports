@@ -9,10 +9,10 @@ const TOOLS = [
   {
     id: "clip",
     href: "/clip",
-    name: "Clip Extractor",
+    name: "Clip Highlights",
     headline: "The easiest way to clip sports highlights. For free.",
-    description: "Mark multiple highlights while watching a game. Export them all at once.",
-    cta: "Extract Clips",
+    description: "Upload a video or paste a YouTube link. Mark highlights while watching, then export clips or share a link.",
+    cta: "Clip Highlights",
     icon: (
       <svg viewBox="0 0 24 24" fill="none">
         <circle cx="6" cy="6" r="3" stroke="currentColor" strokeWidth="1.8"/>

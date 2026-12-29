@@ -1,0 +1,754 @@
+import { useState, useRef, useEffect, useCallback } from 'react'
+
+let _ytPlayerCounter = 0
+
+const HIGHLIGHT_PAD = 5
+
+function formatSecs(s) {
+  if (s == null || isNaN(s)) return '0:00'
+  s = Math.max(0, s)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = Math.floor(s % 60)
+  const ms = Math.round((s % 1) * 10)
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${ms}`
+  return `${m}:${String(sec).padStart(2, '0')}.${ms}`
+}
+
+function parseYouTubeId(input) {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/,
+    /^([A-Za-z0-9_-]{11})$/,
+  ]
+  for (const p of patterns) {
+    const m = input.trim().match(p)
+    if (m) return m[1]
+  }
+  return null
+}
+
+function buildShareUrl(videoId, clips) {
+  const json = JSON.stringify(clips.map(c => [Math.floor(c.start), Math.floor(c.end), c.name || '']))
+  const b64 = btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+  return `/marker/share?v=${videoId}&m=${b64}`
+}
+
+// ── Timeline track (identical to SpotExporter) ────────────────────────────
+function TimelineTrack({
+  duration, winStart, winEnd,
+  clips, selectedClipId, currentTime,
+  onSeek, onClipChange, onSelectClip,
+  onZoomPan,
+  height = 64,
+}) {
+  const ref = useRef(null)
+  const panDrag = useRef(null)
+  const markerDrag = useRef(null)
+  const pinch = useRef(null)
+  const winDur = winEnd - winStart
+  const HANDLE_HIT = 14
+
+  function secToX(sec) {
+    if (!winDur) return 0
+    const w = ref.current?.clientWidth || 1
+    return ((sec - winStart) / winDur) * w
+  }
+  function xToSec(x) {
+    if (!winDur) return 0
+    const w = ref.current?.clientWidth || 1
+    return Math.max(0, Math.min(duration, winStart + (x / w) * winDur))
+  }
+  function clampWindow(start, end) {
+    const dur = end - start
+    const minDur = Math.max(0.5, duration / 500)
+    const clampedDur = Math.max(minDur, Math.min(duration, dur))
+    const clampedStart = Math.max(0, Math.min(duration - clampedDur, start))
+    return { newWinStart: clampedStart, newWinEnd: clampedStart + clampedDur }
+  }
+
+  function getHandleAt(x) {
+    for (const clip of clips) {
+      const x1 = secToX(clip.start)
+      const x2 = secToX(clip.end)
+      if (Math.abs(x - x2) <= HANDLE_HIT) return { type: 'end', clipId: clip.id }
+      if (Math.abs(x - x1) <= HANDLE_HIT) return { type: 'start', clipId: clip.id }
+    }
+    return null
+  }
+
+  function onMouseDown(e) {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const rect = ref.current.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const hit = getHandleAt(x)
+
+    if (hit) {
+      markerDrag.current = hit
+      function onMove(ev) {
+        const mx = ev.clientX - rect.left
+        const sec = xToSec(mx)
+        onSeek(sec)
+        if (hit.type === 'start') onClipChange(hit.clipId, sec, null)
+        else onClipChange(hit.clipId, null, sec)
+      }
+      function onUp() {
+        markerDrag.current = null
+        window.removeEventListener('mousemove', onMove)
+        window.removeEventListener('mouseup', onUp)
+      }
+      window.addEventListener('mousemove', onMove)
+      window.addEventListener('mouseup', onUp)
+      return
+    }
+
+    const startX = e.clientX
+    const startWinStart = winStart
+    panDrag.current = true
+    function onMove(ev) {
+      const dx = ev.clientX - startX
+      const w = ref.current?.clientWidth || 1
+      const delta = -(dx / w) * winDur
+      onZoomPan(clampWindow(startWinStart + delta, startWinStart + delta + winDur))
+    }
+    function onUp() {
+      panDrag.current = null
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }
+
+  function onClick(e) {
+    if (markerDrag.current || panDrag.current) return
+    const rect = ref.current.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    if (getHandleAt(x)) return
+    for (const clip of clips) {
+      if (x >= secToX(clip.start) && x <= secToX(clip.end)) {
+        onSelectClip(clip.id)
+        return
+      }
+    }
+    onSelectClip(null)
+    onSeek(xToSec(x))
+  }
+
+  function onMouseMove(e) {
+    if (!ref.current) return
+    const rect = ref.current.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    ref.current.style.cursor = getHandleAt(x) ? 'ew-resize' : 'crosshair'
+  }
+
+  function onWheel(e) {
+    e.preventDefault()
+    const rect = ref.current.getBoundingClientRect()
+    const mouseX = e.clientX - rect.left
+    const mouseSec = xToSec(mouseX)
+    const factor = e.deltaY < 0 ? 1.25 : 0.8
+    const newDur = Math.max(0.5, Math.min(duration, winDur * (1 / factor)))
+    const ratio = mouseX / (ref.current?.clientWidth || 1)
+    onZoomPan(clampWindow(mouseSec - ratio * newDur, mouseSec + (1 - ratio) * newDur))
+  }
+
+  function onTouchStart(e) {
+    if (e.touches.length === 2) {
+      e.preventDefault()
+      const t0 = e.touches[0], t1 = e.touches[1]
+      pinch.current = {
+        dist: Math.abs(t0.clientX - t1.clientX),
+        midSec: xToSec(((t0.clientX + t1.clientX) / 2) - ref.current.getBoundingClientRect().left),
+        winStart, winEnd,
+      }
+      return
+    }
+    if (e.touches.length === 1) {
+      e.preventDefault()
+      const rect = ref.current.getBoundingClientRect()
+      const x = e.touches[0].clientX - rect.left
+      const hit = getHandleAt(x)
+      if (hit) {
+        function onMove(ev) {
+          const mx = ev.touches[0].clientX - rect.left
+          const sec = xToSec(mx)
+          onSeek(sec)
+          if (hit.type === 'start') onClipChange(hit.clipId, sec, null)
+          else onClipChange(hit.clipId, null, sec)
+        }
+        function onEnd() {
+          window.removeEventListener('touchmove', onMove)
+          window.removeEventListener('touchend', onEnd)
+        }
+        window.addEventListener('touchmove', onMove, { passive: false })
+        window.addEventListener('touchend', onEnd)
+        return
+      }
+      const startX = e.touches[0].clientX
+      const startWinStart = winStart
+      function onMove(ev) {
+        if (ev.touches.length === 1) {
+          const dx = ev.touches[0].clientX - startX
+          const w = ref.current?.clientWidth || 1
+          const delta = -(dx / w) * winDur
+          onZoomPan(clampWindow(startWinStart + delta, startWinStart + delta + winDur))
+        }
+      }
+      function onEnd() {
+        window.removeEventListener('touchmove', onMove)
+        window.removeEventListener('touchend', onEnd)
+      }
+      window.addEventListener('touchmove', onMove, { passive: false })
+      window.addEventListener('touchend', onEnd)
+    }
+  }
+
+  function onTouchMove(e) {
+    if (e.touches.length === 2 && pinch.current) {
+      e.preventDefault()
+      const t0 = e.touches[0], t1 = e.touches[1]
+      const newDist = Math.abs(t0.clientX - t1.clientX)
+      const scale = pinch.current.dist / newDist
+      const origDur = pinch.current.winEnd - pinch.current.winStart
+      const newDur = Math.max(0.5, Math.min(duration, origDur * scale))
+      const rect = ref.current.getBoundingClientRect()
+      const midX = ((t0.clientX + t1.clientX) / 2) - rect.left
+      const ratio = midX / (ref.current?.clientWidth || 1)
+      onZoomPan(clampWindow(
+        pinch.current.midSec - ratio * newDur,
+        pinch.current.midSec + (1 - ratio) * newDur
+      ))
+    }
+  }
+
+  const ticks = []
+  if (duration > 0) {
+    const rawInterval = winDur / 8
+    const intervals = [0.1, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600]
+    const interval = intervals.find(i => i >= rawInterval) || 3600
+    const start = Math.ceil(winStart / interval) * interval
+    for (let t = start; t <= winEnd; t += interval) {
+      ticks.push({ t, x: secToX(t), label: formatSecs(t) })
+    }
+  }
+
+  const playX = secToX(currentTime)
+  const playVisible = currentTime >= winStart && currentTime <= winEnd
+
+  return (
+    <div
+      ref={ref}
+      className="tl-track"
+      style={{ height }}
+      onMouseDown={onMouseDown}
+      onClick={onClick}
+      onMouseMove={onMouseMove}
+      onWheel={onWheel}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+    >
+      {clips.map(clip => {
+        const x1 = secToX(clip.start)
+        const x2 = secToX(clip.end)
+        const w = ref.current?.clientWidth || 0
+        if (x2 < 0 || x1 > w) return null
+        const sel = clip.id === selectedClipId
+        const visW = Math.max(2, x2 - x1)
+        return (
+          <div key={clip.id} className={`tl-track-clip${sel ? ' selected' : ''}`} style={{ left: x1, width: visW }}>
+            <div className="tl-track-handle tl-track-handle-start" />
+            <div className="tl-track-handle tl-track-handle-end" />
+          </div>
+        )
+      })}
+
+      {ticks.map(({ t, x, label }) => (
+        <div key={t} className="tl-track-tick" style={{ left: x }}>
+          <div className="tl-track-tick-line" />
+          <span className="tl-track-tick-label">{label}</span>
+        </div>
+      ))}
+
+      {playVisible && (
+        <div className="tl-track-playhead" style={{ left: playX }} />
+      )}
+    </div>
+  )
+}
+
+// ── Share modal ───────────────────────────────────────────────────────────
+function ShareModal({ videoId, clips, onClose }) {
+  const shareUrl = buildShareUrl(videoId, clips)
+  const fullUrl = typeof window !== 'undefined' ? window.location.origin + shareUrl : shareUrl
+  const [copied, setCopied] = useState(false)
+
+  function copyLink() {
+    navigator.clipboard.writeText(fullUrl).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }).catch(() => {})
+  }
+
+  return (
+    <div style={{
+      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+    }} onClick={onClose}>
+      <div style={{
+        background: '#fff', borderRadius: 16, padding: 28, maxWidth: 520, width: '90%',
+        boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
+      }} onClick={e => e.stopPropagation()}>
+        <h2 style={{ margin: '0 0 4px', fontSize: 20, fontWeight: 700 }}>Share highlights</h2>
+        <p style={{ margin: '0 0 20px', fontSize: 13, color: 'var(--muted)' }}>
+          {clips.length} clip{clips.length !== 1 ? 's' : ''} — anyone with this link can view them
+        </p>
+
+        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+          <input
+            readOnly
+            value={fullUrl}
+            className="merge-name-input"
+            style={{ flex: 1, fontSize: 12, color: 'var(--muted)' }}
+            onFocus={e => e.target.select()}
+          />
+          <button className="btn-primary" style={{ flexShrink: 0 }} onClick={copyLink}>
+            {copied ? '✓ Copied!' : 'Copy link'}
+          </button>
+        </div>
+
+        <div className="clip-list" style={{ marginBottom: 20 }}>
+          <div className="clip-list-header">
+            <span className="clip-list-title">Preview</span>
+          </div>
+          {clips.map((c, i) => (
+            <div key={c.id} className="clip-row">
+              <span className="clip-num">{i + 1}</span>
+              <span className="clip-label-text">{c.name || `clip ${i + 1}`}</span>
+              <span className="clip-range">{formatSecs(c.start)} → {formatSecs(c.end)}</span>
+            </div>
+          ))}
+        </div>
+
+        <button className="btn-ghost" style={{ width: '100%' }} onClick={onClose}>Close</button>
+      </div>
+    </div>
+  )
+}
+
+export default function YouTubeMarker() {
+  const [url, setUrl] = useState('')
+  const [videoId, setVideoId] = useState(null)
+  const [urlError, setUrlError] = useState('')
+  const [duration, setDuration] = useState(0)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [playerReady, setPlayerReady] = useState(false)
+  const [clips, setClips] = useState([])
+  const [selectedClipId, setSelectedClipId] = useState(null)
+  const [editingClipId, setEditingClipId] = useState(null)
+  const [highlightFlash, setHighlightFlash] = useState(false)
+  const [showShare, setShowShare] = useState(false)
+  const [winStart, setWinStart] = useState(0)
+  const [winEnd, setWinEnd] = useState(0)
+
+  const playerRef = useRef(null)
+  const pollRef = useRef(null)
+  const playerIdRef = useRef(`yt-player-${++_ytPlayerCounter}`)
+
+  // Load YouTube IFrame API once
+  useEffect(() => {
+    if (window.YT && window.YT.Player) return
+    const tag = document.createElement('script')
+    tag.src = 'https://www.youtube.com/iframe_api'
+    document.head.appendChild(tag)
+  }, [])
+
+  // Init player when videoId changes
+  useEffect(() => {
+    if (!videoId) return
+    setPlayerReady(false)
+    setCurrentTime(0)
+    setDuration(0)
+    setWinStart(0)
+    setWinEnd(0)
+    let cancelled = false
+
+    function init() {
+      if (cancelled) return
+      const el = document.getElementById(playerIdRef.current)
+      if (!el) { requestAnimationFrame(init); return }
+      if (playerRef.current) {
+        try { playerRef.current.destroy() } catch {}
+        playerRef.current = null
+      }
+      playerRef.current = new window.YT.Player(playerIdRef.current, {
+        videoId,
+        playerVars: { autoplay: 1, enablejsapi: 1, rel: 0, origin: window.location.origin },
+        events: {
+          onReady: (e) => {
+            if (cancelled) return
+            setPlayerReady(true)
+            const dur = e.target.getDuration()
+            if (dur > 0) {
+              setDuration(dur)
+              setWinStart(0)
+              setWinEnd(Math.min(60, dur))
+            }
+            startPoll()
+          },
+        },
+      })
+    }
+
+    if (window.YT && window.YT.Player) {
+      requestAnimationFrame(init)
+    } else {
+      window.onYouTubeIframeAPIReady = () => requestAnimationFrame(init)
+    }
+
+    return () => {
+      cancelled = true
+      clearInterval(pollRef.current)
+      if (playerRef.current) {
+        try { playerRef.current.destroy() } catch {}
+        playerRef.current = null
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoId])
+
+  function startPoll() {
+    clearInterval(pollRef.current)
+    pollRef.current = setInterval(() => {
+      if (!playerRef.current) return
+      if (typeof playerRef.current.getCurrentTime === 'function') {
+        setCurrentTime(playerRef.current.getCurrentTime() || 0)
+      }
+      if (typeof playerRef.current.getDuration === 'function') {
+        const dur = playerRef.current.getDuration()
+        if (dur > 0) {
+          setDuration(prev => {
+            if (prev === 0 && dur > 0) {
+              setWinEnd(w => w === 0 ? Math.min(60, dur) : w)
+            }
+            return dur
+          })
+        }
+      }
+    }, 250)
+  }
+
+  function handleUrlSubmit(e) {
+    e.preventDefault()
+    const id = parseYouTubeId(url)
+    if (!id) { setUrlError('Paste a valid YouTube URL or video ID.'); return }
+    setUrlError('')
+    setClips([])
+    setSelectedClipId(null)
+    setShowShare(false)
+    setVideoId(id)
+  }
+
+  function seekTo(sec) {
+    const clamped = Math.max(0, Math.min(duration || 1e9, sec))
+    if (playerRef.current && typeof playerRef.current.seekTo === 'function') {
+      playerRef.current.seekTo(clamped, true)
+    }
+    setCurrentTime(clamped)
+  }
+
+  const dropHighlight = useCallback(() => {
+    if (!playerReady) return
+    const t = playerRef.current && typeof playerRef.current.getCurrentTime === 'function'
+      ? playerRef.current.getCurrentTime()
+      : currentTime
+    const dur = duration || 1e9
+    const start = Math.max(0, t - HIGHLIGHT_PAD)
+    const end = Math.min(dur, t + HIGHLIGHT_PAD)
+    if (end - start < 0.5) return
+    setClips(prev => [...prev, { id: Date.now(), name: '', start, end, pin: t }])
+    setHighlightFlash(true)
+    setTimeout(() => setHighlightFlash(false), 300)
+  }, [playerReady, currentTime, duration])
+
+  function removeClip(id) {
+    setClips(prev => prev.filter(c => c.id !== id))
+    setSelectedClipId(prev => prev === id ? null : prev)
+  }
+
+  function renameClip(id, name) {
+    setClips(prev => prev.map(c => c.id === id ? { ...c, name } : c))
+  }
+
+  function selectClip(id) {
+    setSelectedClipId(prev => prev === id ? null : id)
+    const clip = clips.find(c => c.id === id)
+    if (!clip) return
+    seekTo(clip.start)
+    const clipDur = clip.end - clip.start
+    const curWinDur = winEnd - winStart
+    const winDur = Math.max(curWinDur, clipDur * 1.5)
+    const mid = (clip.start + clip.end) / 2
+    const newStart = Math.max(0, mid - winDur / 2)
+    setWinStart(newStart)
+    setWinEnd(newStart + winDur)
+  }
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    if (!videoId || !playerReady) return
+    function onKey(e) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
+      if (e.key === 'h' || e.key === 'H') { e.preventDefault(); dropHighlight() }
+      if (e.key === ' ') {
+        e.preventDefault()
+        if (playerRef.current) {
+          const state = playerRef.current.getPlayerState?.()
+          if (state === 1) playerRef.current.pauseVideo?.()
+          else playerRef.current.playVideo?.()
+        }
+      }
+      if (e.key === 'ArrowLeft') seekTo(currentTime - 5)
+      if (e.key === 'ArrowRight') seekTo(currentTime + 5)
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedClipId != null) {
+        e.preventDefault()
+        removeClip(selectedClipId)
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        if (clips.length === 0) return
+        e.preventDefault()
+        const currentIdx = clips.findIndex(c => c.id === selectedClipId)
+        let nextIdx
+        if (currentIdx === -1) nextIdx = e.key === 'ArrowDown' ? 0 : clips.length - 1
+        else nextIdx = e.key === 'ArrowDown'
+          ? Math.min(clips.length - 1, currentIdx + 1)
+          : Math.max(0, currentIdx - 1)
+        const nextClip = clips[nextIdx]
+        setSelectedClipId(nextClip.id)
+        seekTo(nextClip.start)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [videoId, playerReady, currentTime, duration, selectedClipId, clips, dropHighlight])
+
+  // ── URL input screen ──────────────────────────────────────────────────────
+  if (!videoId) {
+    return (
+      <form onSubmit={handleUrlSubmit} className="ym-url-form">
+        <div className="drop-zone" style={{ minHeight: 160, flexDirection: 'column', gap: 16, padding: '32px 24px' }}>
+          <div className="drop-zone-inner">
+            <div className="drop-icon">
+              <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                <rect width="40" height="40" rx="10" fill="#ff0000" opacity="0.08"/>
+                <path d="M16 13.5l13 6.5-13 6.5V13.5Z" fill="#ff0000"/>
+              </svg>
+            </div>
+            <p className="drop-title">Paste a YouTube link</p>
+            <p className="drop-sub">Game footage shared by a coach, club, or parent</p>
+            <div className="ym-url-row">
+              <input
+                type="text"
+                className="merge-name-input"
+                placeholder="https://www.youtube.com/watch?v=..."
+                value={url}
+                onChange={e => { setUrl(e.target.value); setUrlError('') }}
+                autoFocus
+                style={{ flex: 1 }}
+              />
+              <button type="submit" className="btn-primary" style={{ flexShrink: 0 }}>
+                Load video
+              </button>
+            </div>
+            {urlError && <p className="ym-url-error">{urlError}</p>}
+          </div>
+        </div>
+      </form>
+    )
+  }
+
+  // ── Main editor (mirrors SpotExporter layout exactly) ────────────────────
+  return (
+    <div className="spot-exporter">
+      {showShare && clips.length > 0 && (
+        <ShareModal videoId={videoId} clips={clips} onClose={() => setShowShare(false)} />
+      )}
+
+      {/* ── Left: player + controls ── */}
+      <div className="se-main">
+        <div className="player-wrapper">
+          <div id={playerIdRef.current} style={{ width: '100%', height: '100%' }} />
+        </div>
+
+        <div className="controls-panel">
+          {/* Header row */}
+          <div className="transport">
+            <span className="player-filename">YouTube · {videoId}</span>
+            <div className="transport-spacer" />
+            <button
+              className="btn-ghost btn-sm"
+              onClick={() => { setVideoId(null); setUrl(''); setClips([]) }}
+            >
+              Change video
+            </button>
+          </div>
+
+          {/* Transport row */}
+          <div className="transport">
+            <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime - 5)} title="←5s" disabled={!playerReady}>⟨⟨</button>
+            <button
+              className="btn-primary transport-btn transport-play"
+              disabled={!playerReady}
+              onClick={() => {
+                if (!playerRef.current) return
+                const state = playerRef.current.getPlayerState?.()
+                if (state === 1) playerRef.current.pauseVideo?.()
+                else playerRef.current.playVideo?.()
+              }}
+            >▶</button>
+            <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime + 5)} title="+5s" disabled={!playerReady}>⟩⟩</button>
+            <span className="transport-time">{formatSecs(currentTime)}</span>
+            <span className="transport-sep">/</span>
+            <span className="transport-time transport-dur">{formatSecs(duration)}</span>
+            <div className="transport-spacer" />
+            <button
+              className={`highlight-btn${highlightFlash ? ' flash' : ''}`}
+              onClick={dropHighlight}
+              disabled={!playerReady}
+              title="Drop highlight ±5s (H)"
+            >
+              ◆ Highlight
+            </button>
+          </div>
+
+          <div className="timeline-wrapper">
+            <TimelineTrack
+              duration={duration || 1}
+              winStart={winStart}
+              winEnd={winEnd === 0 ? (duration || 1) : winEnd}
+              clips={clips}
+              selectedClipId={selectedClipId}
+              currentTime={currentTime}
+              onSeek={seekTo}
+              onClipChange={(id, start, end) => {
+                setClips(prev => prev.map(c => {
+                  if (c.id !== id) return c
+                  const dur = duration || 1e9
+                  return {
+                    ...c,
+                    start: start !== null ? Math.max(0, Math.min(c.end - 0.1, start)) : c.start,
+                    end: end !== null ? Math.min(dur, Math.max(c.start + 0.1, end)) : c.end,
+                  }
+                }))
+              }}
+              onSelectClip={(id) => {
+                if (id === null) { setSelectedClipId(null); return }
+                selectClip(id)
+              }}
+              onZoomPan={({ newWinStart, newWinEnd }) => {
+                setWinStart(newWinStart)
+                setWinEnd(newWinEnd)
+              }}
+              height={72}
+            />
+          </div>
+
+          <div className="tl-zoom-bar">
+            <svg className="tl-zoom-icon" viewBox="0 0 20 14" fill="none">
+              <rect x="0.5" y="0.5" width="19" height="13" rx="2" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="5" y1="0.5" x2="5" y2="13.5" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="15" y1="0.5" x2="15" y2="13.5" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="0" y1="7" x2="20" y2="7" stroke="currentColor" strokeWidth="1.2"/>
+            </svg>
+            <input
+              type="range"
+              className="tl-zoom-slider"
+              min={-100}
+              max={100}
+              step={1}
+              value={(() => {
+                if (!duration) return 0
+                const winDur = (winEnd === 0 ? duration : winEnd) - winStart
+                return Math.round(Math.log2(60 / Math.max(0.5, winDur)) * 20)
+              })()}
+              onChange={e => {
+                if (!duration) return
+                const v = parseFloat(e.target.value)
+                const newDur = Math.max(0.5, Math.min(duration, 60 / Math.pow(2, v / 20)))
+                const pivot = currentTime
+                const ns = Math.max(0, Math.min(duration - newDur, pivot - newDur / 2))
+                setWinStart(ns)
+                setWinEnd(Math.min(duration, ns + newDur))
+              }}
+            />
+            <span className="tl-zoom-pct">
+              {duration > 0 ? `${Math.round((60 / Math.max(0.5, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Right: clip queue ── */}
+      <div className="se-queue">
+        <div className="clip-list" style={{ marginTop: 0 }}>
+          <div className="clip-list-header">
+            <span className="clip-list-title">{clips.length} clip{clips.length !== 1 ? 's' : ''}</span>
+          </div>
+
+          {clips.length === 0 ? (
+            <div className="se-queue-empty">
+              <p>No clips yet.</p>
+              <p>Press <kbd>H</kbd> while watching to drop a highlight.</p>
+            </div>
+          ) : (
+            clips.map((clip, idx) => {
+              const selected = clip.id === selectedClipId
+              return (
+                <div
+                  key={clip.id}
+                  className={`clip-row${selected ? ' selected' : ''}`}
+                  onClick={() => selectClip(clip.id)}
+                >
+                  <span className="clip-num">{idx + 1}</span>
+                  {editingClipId === clip.id ? (
+                    <input
+                      className="clip-label-input editing"
+                      value={clip.name}
+                      autoFocus
+                      onChange={e => renameClip(clip.id, e.target.value)}
+                      onBlur={() => setEditingClipId(null)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') setEditingClipId(null) }}
+                      onClick={e => e.stopPropagation()}
+                      placeholder={`clip ${idx + 1}`}
+                    />
+                  ) : (
+                    <span className="clip-label-text">{clip.name || `clip ${idx + 1}`}</span>
+                  )}
+                  <button
+                    className="clip-edit-name"
+                    title="Rename clip"
+                    onClick={e => { e.stopPropagation(); setEditingClipId(clip.id) }}
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" width="12" height="12">
+                      <path d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5 13H3v-2L11.5 2.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+                    </svg>
+                  </button>
+                  <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
+                  <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }} title="Remove">×</button>
+                </div>
+              )
+            })
+          )}
+
+          {clips.length > 0 && (
+            <div className="clip-actions">
+              <button className="btn-primary export-btn" onClick={() => setShowShare(true)}>
+                Create link →
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

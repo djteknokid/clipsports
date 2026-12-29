@@ -4,7 +4,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // COOP/COEP required for SharedArrayBuffer (FFmpeg/WASM) — clip and merge only
+        source: "/(clip|merge)(.*)",
         headers: [
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
