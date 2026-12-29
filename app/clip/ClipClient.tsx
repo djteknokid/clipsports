@@ -27,6 +27,7 @@ function parseClipSportsLink(input: string): { v: string; m: string } | null {
     const url = new URL(input.trim());
     const isClipSports =
       url.hostname === "clipsports.app" ||
+      url.hostname === "www.clipsports.app" ||
       url.hostname === "localhost" ||
       url.hostname.endsWith(".vercel.app");
     if (!isClipSports) return null;
