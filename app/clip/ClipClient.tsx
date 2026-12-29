@@ -47,40 +47,43 @@ export default function ClipClient() {
   if (mode === "youtube") return <YouTubeMarker initialVideoId={initialVideoId as string} />;
 
   return (
-    <div className="clip-entry-grid">
+    <div className="clip-entry-box">
       {/* Upload a video file */}
-      <button className="clip-entry-card" onClick={() => setMode("file")}>
-        <div className="drop-icon">🎬</div>
-        <p className="drop-title">Upload a video</p>
-        <p className="drop-sub">MP4 · MOV · MKV — stays on your device</p>
+      <button className="clip-entry-row" onClick={() => setMode("file")}>
+        <div className="clip-entry-row-icon">🎬</div>
+        <div className="clip-entry-row-text">
+          <p className="drop-title">Upload a video</p>
+          <p className="drop-sub">MP4 · MOV · MKV — stays on your device</p>
+        </div>
         <span className="btn-primary clip-entry-btn">Choose file →</span>
       </button>
 
-      <div className="clip-entry-divider"><span>or</span></div>
+      <div className="clip-entry-sep"><span>or</span></div>
 
       {/* YouTube — inline URL input */}
-      <div className="clip-entry-card clip-entry-card-yt">
-        <div className="drop-icon">
-          <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+      <div className="clip-entry-row clip-entry-row-yt">
+        <div className="clip-entry-row-icon">
+          <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="10" fill="#ff0000" opacity="0.08"/>
             <path d="M16 13.5l13 6.5-13 6.5V13.5Z" fill="#ff0000"/>
           </svg>
         </div>
-        <p className="drop-title">Paste a YouTube link</p>
-        <p className="drop-sub">Game footage shared by a coach, club, or parent</p>
-        <form onSubmit={handleYtSubmit} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="clip-entry-row-text">
+          <p className="drop-title">Paste a YouTube link</p>
+          <p className="drop-sub">Game footage from a coach, club, or parent</p>
+        </div>
+        <form onSubmit={handleYtSubmit} className="clip-entry-yt-form">
           <input
             ref={inputRef}
             type="text"
             className="merge-name-input"
-            placeholder="https://www.youtube.com/watch?v=..."
+            placeholder="https://youtube.com/watch?v=..."
             value={ytUrl}
             onChange={e => { setYtUrl(e.target.value); setYtError(""); }}
-            style={{ width: "100%", fontSize: 13 }}
           />
           {ytError && <p className="ym-url-error" style={{ margin: 0 }}>{ytError}</p>}
-          <button type="submit" className="btn-primary clip-entry-btn" style={{ pointerEvents: "auto", width: "100%" }}>
-            Load video →
+          <button type="submit" className="btn-primary clip-entry-btn" style={{ pointerEvents: "auto", whiteSpace: "nowrap" }}>
+            Load →
           </button>
         </form>
       </div>
