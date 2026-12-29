@@ -677,13 +677,16 @@ export default function YouTubeMarker({ initialVideoId = null }) {
           {clips.length > 0 && (
             <div className="clip-actions">
               {shareUrl && (
-                <input
-                  readOnly
-                  value={shareUrl}
-                  className="merge-name-input"
-                  style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}
-                  onFocus={e => e.target.select()}
-                />
+                <>
+                  <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 600, color: 'var(--foreground)' }}>Your Highlight Video</p>
+                  <input
+                    readOnly
+                    value={shareUrl}
+                    className="merge-name-input"
+                    style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}
+                    onFocus={e => e.target.select()}
+                  />
+                </>
               )}
               <button className="btn-primary export-btn" onClick={copyLink} disabled={!shareUrl}>
                 {copied ? '✓ Copied!' : 'Copy link'}
@@ -866,13 +869,16 @@ export default function YouTubeMarker({ initialVideoId = null }) {
           {clips.length > 0 && (
             <div className="clip-actions">
               {shareUrl && (
-                <input
-                  readOnly
-                  value={shareUrl}
-                  className="merge-name-input"
-                  style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}
-                  onFocus={e => e.target.select()}
-                />
+                <>
+                  <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 600, color: 'var(--foreground)' }}>Your Highlight Video</p>
+                  <input
+                    readOnly
+                    value={shareUrl}
+                    className="merge-name-input"
+                    style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}
+                    onFocus={e => e.target.select()}
+                  />
+                </>
               )}
               <button
                 className="btn-primary export-btn"
