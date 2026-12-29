@@ -42,19 +42,87 @@ const HOW_IT_WORKS = [
   {
     step: "1",
     title: "Open your game footage",
-    body: "Drop any MP4, MOV, or MKV file directly into the tool. Nothing leaves your device.",
+    body: "Drop any MP4, MOV, or MKV file directly into the tool — or paste a YouTube link to game footage shared by a coach or parent. Nothing leaves your device.",
   },
   {
     step: "2",
-    title: "Mark your highlights",
-    body: "Press H while watching to instantly drop a highlight marker. Adjust the clip start and end on the timeline.",
+    title: "Mark your highlights while you watch",
+    body: "Press H (or tap Highlight on mobile) while the video plays to instantly drop a marker at the current moment. Each marker creates a 10-second clip centered on that play.",
   },
   {
     step: "3",
-    title: "Export in seconds",
-    body: "Export all clips at once or merge them into a single highlight reel. Saved directly to your device.",
+    title: "Trim and rename each clip",
+    body: "Drag the handles on the timeline to fine-tune the start and end of each clip. Give each one a name — 'Goal', 'Save', 'Assist' — to keep your reel organized.",
+  },
+  {
+    step: "4",
+    title: "Export or share in one click",
+    body: "Export all clips at once as individual files, or merge them into a single highlight reel. For YouTube footage, copy a shareable link that opens your highlights on any device — no download needed.",
   },
 ];
+
+const FAQ = [
+  {
+    q: "Is ClipSports free?",
+    a: "Yes, completely free. No account, no subscription, no watermarks. All tools on ClipSports are free to use with no limits.",
+  },
+  {
+    q: "Does my video get uploaded to a server?",
+    a: "No. All processing happens in your browser using WebAssembly (FFmpeg). Your footage never leaves your device — not even temporarily. This also means it works offline once the page is loaded.",
+  },
+  {
+    q: "What video formats are supported?",
+    a: "MP4, MOV, and MKV. These cover the vast majority of footage from phones, action cameras, and game recording software. Works on both desktop and mobile.",
+  },
+  {
+    q: "What sports does it work for?",
+    a: "Any sport with game footage. ClipSports is used for soccer, basketball, football, baseball, lacrosse, hockey, volleyball, gymnastics, swimming, and more. If you have a video file, it works.",
+  },
+  {
+    q: "Can I use ClipSports on my phone?",
+    a: "Yes. The YouTube Highlight Marker is fully optimized for mobile — load a game link, tap Highlight while you watch, and copy a shareable link. The file-based Clip Extractor works on mobile but is best on desktop for precise timeline editing.",
+  },
+  {
+    q: "How does the YouTube Highlight Marker work?",
+    a: "Paste any YouTube link — game footage shared by a coach, club, or parent — and mark moments while you watch. ClipSports generates a shareable link that anyone can open to jump directly to your highlights. No downloads, no editing software needed.",
+  },
+  {
+    q: "Can I re-edit my highlight video later?",
+    a: "Yes. Your 'Your Highlight Video' link encodes all your clip timestamps in the URL itself. Paste it back into ClipSports at any time to reopen the editor with all your highlights loaded — add more clips, remove old ones, then copy a new link.",
+  },
+  {
+    q: "How long does it take to export clips?",
+    a: "Export speed depends on your device and clip length, but most clips export in a few seconds. All processing runs locally on your CPU — no internet connection required after the page loads.",
+  },
+  {
+    q: "Can coaches and parents use this?",
+    a: "Absolutely. ClipSports is designed for the whole sports family — athletes building recruiting reels, parents capturing game moments, and coaches reviewing footage with their team. No technical knowledge required.",
+  },
+  {
+    q: "Is there a limit on video file size or length?",
+    a: "There is no hard limit — full game footage works. Very large files (over 4GB) may be slower to load on some devices. For best performance, use a laptop or desktop for long full-game files.",
+  },
+];
+
+const USE_CASES = [
+  {
+    title: "Youth sports recruiting reels",
+    body: "Athletes use ClipSports to build highlight reels from game footage for college recruiting. Upload full game video, mark every standout play, and export a polished reel in minutes — no editing experience needed.",
+  },
+  {
+    title: "Share game moments with family",
+    body: "Paste the YouTube link your coach shared after the game. Mark the goal, the save, the big play — then send one link to grandparents, relatives, and friends who couldn't be there. They click and go straight to the moment.",
+  },
+  {
+    title: "Coach film review",
+    body: "Coaches use the YouTube Marker to highlight teaching moments in game footage. Mark defensive breakdowns, great reads, positioning errors — then share a link with the team that jumps to each moment for review.",
+  },
+  {
+    title: "Club and academy teams",
+    body: "Team managers paste game footage links and let players and parents mark their own moments. Everyone gets the same video; each person builds their own highlight link from it.",
+  },
+];
+
 
 const JSON_LD = {
   "@context": "https://schema.org",
@@ -176,26 +244,29 @@ export default function Home() {
           </p>
         </section>
 
+        {/* Use Cases */}
+        <section className="lp-usecases" id="use-cases">
+          <h2 className="lp-usecases-h2">Who uses ClipSports</h2>
+          <div className="lp-usecases-grid">
+            {USE_CASES.map((u) => (
+              <div key={u.title} className="lp-usecase-card">
+                <h3 className="lp-usecase-title">{u.title}</h3>
+                <p className="lp-usecase-body">{u.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* FAQ */}
         <section className="lp-faq" id="faq">
           <h2 className="lp-faq-h2">Frequently asked questions</h2>
           <dl className="lp-faq-list">
-            <div className="lp-faq-item">
-              <dt>Is ClipSports free?</dt>
-              <dd>Yes, completely free. No account, no subscription, no watermarks.</dd>
-            </div>
-            <div className="lp-faq-item">
-              <dt>Does my video get uploaded to a server?</dt>
-              <dd>No. All processing happens in your browser using WebAssembly. Your footage never leaves your device.</dd>
-            </div>
-            <div className="lp-faq-item">
-              <dt>What video formats are supported?</dt>
-              <dd>MP4, MOV, and MKV. Works on desktop and mobile.</dd>
-            </div>
-            <div className="lp-faq-item">
-              <dt>What sports does it work for?</dt>
-              <dd>Any sport with game footage — soccer, basketball, football, baseball, lacrosse, hockey, and more.</dd>
-            </div>
+            {FAQ.map((item) => (
+              <div key={item.q} className="lp-faq-item">
+                <dt>{item.q}</dt>
+                <dd>{item.a}</dd>
+              </div>
+            ))}
           </dl>
         </section>
 

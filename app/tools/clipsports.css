@@ -275,6 +275,13 @@ header p {
 .lp-how-body { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.5; }
 
 /* FAQ */
+.lp-usecases { padding: 48px 0; border-top: 1px solid var(--border); }
+.lp-usecases-h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 24px; color: var(--text); }
+.lp-usecases-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.lp-usecase-card { background: var(--surface); border-radius: 12px; padding: 20px; }
+.lp-usecase-title { font-size: 15px; font-weight: 600; color: var(--text); margin: 0 0 8px; }
+.lp-usecase-body { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.5; }
+
 .lp-faq { padding: 48px 0; border-top: 1px solid var(--border); }
 .lp-faq-h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 24px; color: var(--text); }
 .lp-faq-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; }
@@ -302,6 +309,7 @@ header p {
   .lp-tools-grid { grid-template-columns: 1fr; }
   .lp-tool-card.featured { order: -1; }
   .lp-privacy { padding: 48px 0; }
+  .lp-usecases-grid { grid-template-columns: 1fr; }
   .lp-footer { flex-direction: column; }
 }
 
