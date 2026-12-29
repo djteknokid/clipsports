@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { getFingerprint } from './fingerprint'
 
 let _ytPlayerCounter = 0
 
@@ -314,6 +315,11 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
   const [copied, setCopied] = useState(false)
   const [winStart, setWinStart] = useState(0)
   const [winEnd, setWinEnd] = useState(0)
+  const [isPro, setIsPro] = useState(false)
+  const [showPaywall, setShowPaywall] = useState(false)
+  const [paywallKey, setPaywallKey] = useState('')
+  const [paywallKeyError, setPaywallKeyError] = useState('')
+  const [paywallKeyLoading, setPaywallKeyLoading] = useState(false)
   const isMobile = useIsMobile()
 
   const playerRef = useRef(null)
@@ -331,6 +337,43 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   // Keep winRef current so poll can read without stale closure
   useEffect(() => { winRef.current = { start: winStart, end: winEnd } }, [winStart, winEnd])
+
+  // Check pro status on mount
+  useEffect(() => {
+    const key = localStorage.getItem('cs_pro_key')
+    if (!key) return
+    getFingerprint().then(fingerprint => {
+      fetch('/api/validate-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, fingerprint }),
+      }).then(r => r.json()).then(d => { if (d.valid) setIsPro(true) }).catch(() => {})
+    })
+  }, [])
+
+  async function activateKey(key) {
+    setPaywallKeyLoading(true)
+    setPaywallKeyError('')
+    const fingerprint = await getFingerprint()
+    const res = await fetch('/api/validate-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: key.trim().toUpperCase(), fingerprint }),
+    })
+    const data = await res.json()
+    setPaywallKeyLoading(false)
+    if (data.valid) {
+      localStorage.setItem('cs_pro_key', key.trim().toUpperCase())
+      setIsPro(true)
+      setShowPaywall(false)
+    } else {
+      setPaywallKeyError(
+        data.reason === 'machine_limit'
+          ? 'Device limit reached. Email support@clipsports.app to reset.'
+          : 'Invalid key. Check your email and try again.'
+      )
+    }
+  }
 
   // Init player when videoId changes
   useEffect(() => {
@@ -437,6 +480,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   const dropHighlight = useCallback(() => {
     if (!playerReady) return
+    if (!isPro && clips.length >= 5) { setShowPaywall(true); return }
     const t = playerRef.current && typeof playerRef.current.getCurrentTime === 'function'
       ? playerRef.current.getCurrentTime()
       : currentTime
@@ -447,7 +491,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     setClips(prev => [...prev, { id: Date.now(), name: '', start, end, pin: t }])
     setHighlightFlash(true)
     setTimeout(() => setHighlightFlash(false), 300)
-  }, [playerReady, currentTime, duration])
+  }, [playerReady, currentTime, duration, isPro, clips.length])
 
   function removeClip(id) {
     setClips(prev => prev.filter(c => c.id !== id))
@@ -723,6 +767,46 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   return (
     <div className="spot-exporter">
+
+      {/* Paywall modal */}
+      {showPaywall && (
+        <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
+          <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
+            <button className="cs-paywall-close" onClick={() => setShowPaywall(false)}>✕</button>
+            <div className="cs-paywall-lock">◆</div>
+            <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
+            <p className="cs-paywall-desc">You've used your 5 free highlights. Upgrade to Pro for unlimited highlights on any video.</p>
+            <button
+              className="cs-paywall-pay-btn"
+              onClick={async () => {
+                const res = await fetch('/api/checkout', { method: 'POST' })
+                const { url } = await res.json()
+                window.location.href = url
+              }}
+            >
+              Unlock Pro — $4.99
+            </button>
+            <div className="cs-paywall-divider"><span>Already have a key?</span></div>
+            <div className="cs-paywall-key-row">
+              <input
+                className="cs-paywall-key-input"
+                placeholder="Enter license key..."
+                value={paywallKey}
+                onChange={e => { setPaywallKey(e.target.value); setPaywallKeyError('') }}
+                onKeyDown={e => { if (e.key === 'Enter') activateKey(paywallKey) }}
+              />
+              <button
+                className="cs-paywall-key-btn"
+                onClick={() => activateKey(paywallKey)}
+                disabled={paywallKeyLoading || !paywallKey.trim()}
+              >
+                {paywallKeyLoading ? '...' : 'Unlock'}
+              </button>
+            </div>
+            {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
+          </div>
+        </div>
+      )}
 
       {/* ── Left: player + controls ── */}      <div className="se-main">
         <div className="player-wrapper">

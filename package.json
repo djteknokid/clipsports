@@ -12,9 +12,12 @@
     "@ffmpeg/core": "^0.12.10",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
+    "@supabase/supabase-js": "^2.121.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "resend": "^6.51.2",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
