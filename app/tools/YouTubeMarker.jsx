@@ -319,6 +319,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
   const playerRef = useRef(null)
   const pollRef = useRef(null)
   const playerIdRef = useRef(`yt-player-${++_ytPlayerCounter}`)
+  const winRef = useRef({ start: 0, end: 0 })
 
   // Load YouTube IFrame API once
   useEffect(() => {
@@ -327,6 +328,9 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     tag.src = 'https://www.youtube.com/iframe_api'
     document.head.appendChild(tag)
   }, [])
+
+  // Keep winRef current so poll can read without stale closure
+  useEffect(() => { winRef.current = { start: winStart, end: winEnd } }, [winStart, winEnd])
 
   // Init player when videoId changes
   useEffect(() => {
@@ -387,7 +391,17 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     pollRef.current = setInterval(() => {
       if (!playerRef.current) return
       if (typeof playerRef.current.getCurrentTime === 'function') {
-        setCurrentTime(playerRef.current.getCurrentTime() || 0)
+        const t = playerRef.current.getCurrentTime() || 0
+        setCurrentTime(t)
+        // Pan the editor window to follow if playhead jumped outside it
+        const { start: ws, end: we } = winRef.current
+        if (we > ws && (t < ws || t > we)) {
+          const winDur = we - ws
+          const dur = playerRef.current?.getDuration?.() || 0
+          const ns = Math.max(0, Math.min(dur > 0 ? dur - winDur : t, t - winDur / 2))
+          setWinStart(ns)
+          setWinEnd(ns + winDur)
+        }
       }
       if (typeof playerRef.current.getDuration === 'function') {
         const dur = playerRef.current.getDuration()
