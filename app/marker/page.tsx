@@ -17,7 +17,7 @@ export default function MarkerPage() {
             <div className="header-back-group">
               <Link href="/" className="btn-back">← ClipSports</Link>
               <h1>YouTube Highlight Marker</h1>
-              <p style={{ fontSize: 13, color: '#626976', margin: '2px 0 0' }}>
+              <p className="marker-subheader" style={{ fontSize: 13, color: '#626976', margin: '2px 0 0' }}>
                 Mark moments while you watch. Share timestamped links — no downloads needed.
               </p>
             </div>

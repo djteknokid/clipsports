@@ -560,7 +560,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   if (isMobile && videoId) {
     return (
-      <div className="se-mobile" style={clips.length > 0 ? { paddingBottom: 72 } : undefined}>
+      <div className="se-mobile" style={{ paddingBottom: 72 }}>
         <div className="se-mobile-video">
           <div id={playerIdRef.current} style={{ width: '100%', height: '100%' }} />
         </div>
@@ -650,14 +650,6 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
               {duration > 0 ? `${Math.round((60 / Math.max(0.5, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
             </span>
           </div>
-
-          <button
-            className={`se-mobile-highlight${highlightFlash ? ' flash' : ''}`}
-            onClick={dropHighlight}
-            disabled={!playerReady}
-          >
-            ◆ Highlight
-          </button>
         </div>
 
         <div className="se-mobile-queue">
@@ -710,22 +702,21 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
           )}
         </div>
 
-        {/* Sticky bottom bar — appears as soon as first clip is marked */}
-        {clips.length > 0 && (
-          <div className="se-mobile-sticky-bar">
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <span className="se-mobile-sticky-label">
-                {clips.length} highlight{clips.length !== 1 ? 's' : ''} ready
-              </span>
-              <p style={{ margin: '1px 0 0', fontSize: 11, color: 'var(--muted)', lineHeight: 1.3 }}>
-                Share link to watch or re-edit
-              </p>
-            </div>
-            <button className="btn-primary se-mobile-sticky-btn" onClick={copyLink} disabled={!shareUrl}>
+        {/* Sticky bottom bar — always visible once video is loaded */}
+        <div className="se-mobile-sticky-bar">
+          <button
+            className={`btn-primary se-mobile-sticky-btn se-mobile-sticky-highlight${highlightFlash ? ' flash' : ''}`}
+            onClick={dropHighlight}
+            disabled={!playerReady}
+          >
+            ◆ Highlight
+          </button>
+          {clips.length > 0 && (
+            <button className="btn-ghost se-mobile-sticky-btn se-mobile-sticky-copy" onClick={copyLink} disabled={!shareUrl}>
               {copied ? '✓ Copied!' : 'Copy link'}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     )
   }

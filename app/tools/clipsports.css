@@ -1120,6 +1120,19 @@ header p {
   font-weight: 600;
 }
 
+.se-mobile-sticky-highlight {
+  flex: 1;
+}
+
+.se-mobile-sticky-highlight.flash {
+  background: #16a34a;
+  transform: scale(1.03);
+}
+
+.se-mobile-sticky-copy {
+  flex-shrink: 0;
+}
+
 /* Make clip page header/container full-width on mobile */
 @media (max-width: 768px) {
   .app-wide {
@@ -1131,6 +1144,9 @@ header p {
   }
   .header-row {
     padding: 0 12px 8px;
+  }
+  .marker-subheader {
+    display: none;
   }
 }
 
