@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { getFingerprint } from './fingerprint'
 
 let _ytPlayerCounter = 0
@@ -769,7 +770,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     <div className="spot-exporter">
 
       {/* Paywall modal */}
-      {showPaywall && (
+      {showPaywall && createPortal(
         <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
           <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
             <button className="cs-paywall-close" onClick={() => setShowPaywall(false)}>✕</button>
@@ -805,7 +806,8 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
             </div>
             {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── Left: player + controls ── */}      <div className="se-main">

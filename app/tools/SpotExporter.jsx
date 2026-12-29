@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { getFFmpeg, fetchFile } from './ffmpeg'
 import { getFingerprint } from './fingerprint'
 
@@ -870,7 +871,7 @@ export default function SpotExporter() {
     <div className={`spot-exporter${maximized ? ' maximized' : ''}`}>
 
       {/* Paywall modal */}
-      {showPaywall && (
+      {showPaywall && createPortal(
         <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
           <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
             <button className="cs-paywall-close" onClick={() => setShowPaywall(false)}>✕</button>
@@ -906,7 +907,8 @@ export default function SpotExporter() {
             </div>
             {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── Left: video + controls ── */}
