@@ -701,7 +701,47 @@ export default function SpotExporter() {
   // ── Mobile layout ────────────────────────────────────────────────────────
   if (isMobile) {
     return (
-      <div className="se-mobile">
+      <>
+        {showPaywall && createPortal(
+          <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
+            <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
+              <button className="cs-paywall-close" onClick={() => setShowPaywall(false)}>✕</button>
+              <div className="cs-paywall-lock">◆</div>
+              <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
+              <p className="cs-paywall-desc">You've used your 5 free highlights. Upgrade to Pro for unlimited highlights on any video.</p>
+              <button
+                className="cs-paywall-pay-btn"
+                onClick={async () => {
+                  const res = await fetch('/api/checkout', { method: 'POST' })
+                  const { url } = await res.json()
+                  window.location.href = url
+                }}
+              >
+                Unlock Pro — $4.99
+              </button>
+              <div className="cs-paywall-divider"><span>Already have a key?</span></div>
+              <div className="cs-paywall-key-row">
+                <input
+                  className="cs-paywall-key-input"
+                  placeholder="Enter license key..."
+                  value={paywallKey}
+                  onChange={e => { setPaywallKey(e.target.value); setPaywallKeyError('') }}
+                  onKeyDown={e => { if (e.key === 'Enter') activateKey(paywallKey) }}
+                />
+                <button
+                  className="cs-paywall-key-btn"
+                  onClick={() => activateKey(paywallKey)}
+                  disabled={paywallKeyLoading || !paywallKey.trim()}
+                >
+                  {paywallKeyLoading ? '...' : 'Unlock'}
+                </button>
+              </div>
+              {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
+            </div>
+          </div>,
+          document.body
+        )}
+        <div className="se-mobile">
         <div className="se-mobile-video">
           <video
             ref={videoRef}
@@ -801,16 +841,8 @@ export default function SpotExporter() {
               {duration > 0 ? `${Math.round((60 / Math.max(0.5, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
             </span>
           </div>
-
-          {/* Big highlight button */}
-          <button
-            className={`se-mobile-highlight${highlightFlash ? ' flash' : ''}`}
-            onClick={() => dropHighlight(currentTime)}
-          >
-            ◆ Highlight
-          </button>
         </div>
-        <div className="se-mobile-queue">
+        <div className="se-mobile-queue" style={{ paddingBottom: 72 }}>
           <div className="clip-list-header">
             <span className="clip-list-title">{clips.length} clip{clips.length !== 1 ? 's' : ''}</span>
             {busy && ffmpegStatus
@@ -853,24 +885,34 @@ export default function SpotExporter() {
           )}
 
           {clips.length > 0 && (
-            <div className="clip-actions">
-              <button className="btn-primary export-btn" disabled={busy} onClick={requestExportAsOne}>
-                {exportingOne ? ffmpegStatus || 'Merging…' : 'Export as one clip'}
-              </button>
-              <button className="btn-ghost export-btn" disabled={busy} onClick={requestExportAll}>
-                {exporting ? ffmpegStatus || 'Exporting…' : `Export ${clips.length} separately`}
-              </button>
-            </div>
+            <div className="clip-actions" />
           )}
         </div>
+
+        {/* Sticky bottom bar */}
+        <div className="se-mobile-sticky-bar">
+          <button
+            className={`btn-primary se-mobile-sticky-btn se-mobile-sticky-highlight${highlightFlash ? ' flash' : ''}`}
+            onClick={() => dropHighlight(currentTime)}
+          >
+            ◆ Highlight
+          </button>
+          <button
+            className="btn-primary se-mobile-sticky-btn"
+            disabled={busy || clips.length === 0}
+            onClick={requestExportAsOne}
+          >
+            {exportingOne ? (ffmpegStatus || 'Merging…') : 'Export'}
+          </button>
+        </div>
       </div>
+      </>
     )
   }
 
   return (
     <div className={`spot-exporter${maximized ? ' maximized' : ''}`}>
 
-      {/* Paywall modal */}
       {showPaywall && createPortal(
         <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
           <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
