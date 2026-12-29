@@ -128,10 +128,9 @@ export default function ClipClient() {
 
       {/* Main card */}
       <div className="clip-entry-card-v2">
-        <h2 className="clip-entry-title">Clip Sports Highlights</h2>
-        <p className="clip-entry-subtitle">Your video stays on your device · No account needed</p>
 
-        {/* 1. Browse file */}
+        {/* 1. Clip Your Own Video */}
+        <p className="clip-entry-section-label">1. Clip Your Own Video</p>
         <button className="clip-entry-primary-btn" onClick={() => setMode("file")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
@@ -140,9 +139,10 @@ export default function ClipClient() {
         </button>
         <p className="clip-entry-hint">MP4, MOV, MKV · Stays on your device</p>
 
-        <div className="clip-entry-or">— or —</div>
+        <div className="clip-entry-divider" />
 
-        {/* 2. YouTube link */}
+        {/* 2. Clip YouTube Video */}
+        <p className="clip-entry-section-label">2. Clip YouTube Video</p>
         <form onSubmit={handleYtSubmit} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="clip-entry-url-row">
             <svg width="20" height="14" viewBox="0 0 20 14" fill="none" style={{ flexShrink: 0 }}>
@@ -164,9 +164,10 @@ export default function ClipClient() {
           </button>
         </form>
 
-        <div className="clip-entry-or">— or —</div>
+        <div className="clip-entry-divider" />
 
-        {/* 3. ClipSports highlight link */}
+        {/* 3. Continue with highlights */}
+        <p className="clip-entry-section-label">3. Continue with Highlights</p>
         <form onSubmit={handleCsSubmit} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="clip-entry-url-row">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
