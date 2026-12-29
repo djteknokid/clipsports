@@ -4,6 +4,19 @@ let _ytPlayerCounter = 0
 
 const HIGHLIGHT_PAD = 5
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false)
+  useEffect(() => {
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    const mq = window.matchMedia('(max-width: 768px)')
+    setIsMobile(isIOS || mq.matches)
+    const handler = (e) => setIsMobile(isIOS || e.matches)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [])
+  return isMobile
+}
+
 function formatSecs(s) {
   if (s == null || isNaN(s)) return '0:00'
   s = Math.max(0, s)
@@ -295,6 +308,7 @@ export default function YouTubeMarker({ initialVideoId = null }) {
   const [copied, setCopied] = useState(false)
   const [winStart, setWinStart] = useState(0)
   const [winEnd, setWinEnd] = useState(0)
+  const isMobile = useIsMobile()
 
   const playerRef = useRef(null)
   const pollRef = useRef(null)
@@ -524,11 +538,165 @@ export default function YouTubeMarker({ initialVideoId = null }) {
     }).catch(() => {})
   }
 
+  if (isMobile && videoId) {
+    return (
+      <div className="se-mobile">
+        <div className="se-mobile-video">
+          <div id={playerIdRef.current} style={{ width: '100%', height: '100%' }} />
+        </div>
+
+        <div className="se-mobile-controls">
+          <div className="se-mobile-top">
+            <span className="player-filename">YouTube · {videoId}</span>
+            <button className="btn-ghost btn-sm" onClick={() => { setVideoId(null); setUrl(''); setClips([]) }}>Change</button>
+          </div>
+
+          <div className="se-mobile-transport">
+            <button
+              className="btn-primary se-mobile-play"
+              disabled={!playerReady}
+              onClick={() => {
+                if (!playerRef.current) return
+                const state = playerRef.current.getPlayerState?.()
+                if (state === 1) playerRef.current.pauseVideo?.()
+                else playerRef.current.playVideo?.()
+              }}
+            >▶</button>
+            <span className="se-mobile-time">{formatSecs(currentTime)}</span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime - 5)} disabled={!playerReady}>⟨⟨</button>
+              <button className="btn-ghost transport-btn" onClick={() => seekTo(currentTime + 5)} disabled={!playerReady}>⟩⟩</button>
+            </div>
+          </div>
+
+          <div className="timeline-wrapper">
+            <TimelineTrack
+              duration={duration || 1}
+              winStart={winStart}
+              winEnd={winEnd === 0 ? (duration || 1) : winEnd}
+              clips={clips}
+              selectedClipId={selectedClipId}
+              currentTime={currentTime}
+              onSeek={seekTo}
+              onClipChange={(id, start, end) => {
+                setClips(prev => prev.map(c => {
+                  if (c.id !== id) return c
+                  const dur = duration || 1e9
+                  return {
+                    ...c,
+                    start: start !== null ? Math.max(0, Math.min(c.end - 0.1, start)) : c.start,
+                    end: end !== null ? Math.min(dur, Math.max(c.start + 0.1, end)) : c.end,
+                  }
+                }))
+              }}
+              onSelectClip={(id) => {
+                if (id === null) { setSelectedClipId(null); return }
+                selectClip(id)
+              }}
+              onZoomPan={({ newWinStart, newWinEnd }) => {
+                setWinStart(newWinStart)
+                setWinEnd(newWinEnd)
+              }}
+              height={72}
+            />
+          </div>
+
+          <div className="tl-zoom-bar">
+            <svg className="tl-zoom-icon" viewBox="0 0 20 14" fill="none">
+              <rect x="0.5" y="0.5" width="19" height="13" rx="2" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="5" y1="0.5" x2="5" y2="13.5" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="15" y1="0.5" x2="15" y2="13.5" stroke="currentColor" strokeWidth="1.2"/>
+              <line x1="0" y1="7" x2="20" y2="7" stroke="currentColor" strokeWidth="1.2"/>
+            </svg>
+            <input
+              type="range"
+              className="tl-zoom-slider"
+              min={-100} max={100} step={1}
+              value={(() => {
+                if (!duration) return 0
+                const winDur = (winEnd === 0 ? duration : winEnd) - winStart
+                return Math.round(Math.log2(60 / Math.max(0.5, winDur)) * 20)
+              })()}
+              onChange={e => {
+                if (!duration) return
+                const v = parseFloat(e.target.value)
+                const newDur = Math.max(0.5, Math.min(duration, 60 / Math.pow(2, v / 20)))
+                const ns = Math.max(0, Math.min(duration - newDur, currentTime - newDur / 2))
+                setWinStart(ns)
+                setWinEnd(Math.min(duration, ns + newDur))
+              }}
+            />
+            <span className="tl-zoom-pct">
+              {duration > 0 ? `${Math.round((60 / Math.max(0.5, (winEnd === 0 ? duration : winEnd) - winStart)) * 100)}%` : '100%'}
+            </span>
+          </div>
+
+          <button
+            className={`se-mobile-highlight${highlightFlash ? ' flash' : ''}`}
+            onClick={dropHighlight}
+            disabled={!playerReady}
+          >
+            ◆ Highlight
+          </button>
+        </div>
+
+        <div className="se-mobile-queue">
+          <div className="clip-list-header">
+            <span className="clip-list-title">{clips.length} clip{clips.length !== 1 ? 's' : ''}</span>
+          </div>
+
+          {clips.length === 0 ? (
+            <div className="se-queue-empty">
+              <p>No clips yet — tap Highlight while watching.</p>
+            </div>
+          ) : (
+            clips.map((clip, idx) => (
+              <div
+                key={clip.id}
+                className={`clip-row clip-row-mobile${clip.id === selectedClipId ? ' selected' : ''}`}
+                onClick={() => selectClip(clip.id)}
+              >
+                <div className="clip-row-summary">
+                  <span className="clip-num">{idx + 1}</span>
+                  <input
+                    className="clip-label-input"
+                    value={clip.name}
+                    onChange={e => renameClip(clip.id, e.target.value)}
+                    onClick={e => e.stopPropagation()}
+                    placeholder={`clip ${idx + 1}`}
+                  />
+                  <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
+                  <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }}>×</button>
+                </div>
+              </div>
+            ))
+          )}
+
+          {clips.length > 0 && (
+            <div className="clip-actions">
+              {shareUrl && (
+                <input
+                  readOnly
+                  value={shareUrl}
+                  className="merge-name-input"
+                  style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}
+                  onFocus={e => e.target.select()}
+                />
+              )}
+              <button className="btn-primary export-btn" onClick={copyLink} disabled={!shareUrl}>
+                {copied ? '✓ Copied!' : 'Copy link'}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="spot-exporter">
 
-      {/* ── Left: player + controls ── */}
-      <div className="se-main">
+      {/* ── Left: player + controls ── */}      <div className="se-main">
         <div className="player-wrapper">
           <div id={playerIdRef.current} style={{ width: '100%', height: '100%' }} />
         </div>
