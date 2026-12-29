@@ -713,9 +713,14 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
         {/* Sticky bottom bar — appears as soon as first clip is marked */}
         {clips.length > 0 && (
           <div className="se-mobile-sticky-bar">
-            <span className="se-mobile-sticky-label">
-              {clips.length} highlight{clips.length !== 1 ? 's' : ''} ready
-            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <span className="se-mobile-sticky-label">
+                {clips.length} highlight{clips.length !== 1 ? 's' : ''} ready
+              </span>
+              <p style={{ margin: '1px 0 0', fontSize: 11, color: 'var(--muted)', lineHeight: 1.3 }}>
+                Share link to watch or re-edit
+              </p>
+            </div>
             <button className="btn-primary se-mobile-sticky-btn" onClick={copyLink} disabled={!shareUrl}>
               {copied ? '✓ Copied!' : 'Copy link'}
             </button>
@@ -914,6 +919,11 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
               >
                 {copied ? '✓ Copied!' : 'Copy link'}
               </button>
+              {shareUrl && (
+                <p style={{ margin: '6px 0 0', fontSize: 11, color: 'var(--muted)', textAlign: 'center', lineHeight: 1.4 }}>
+                  Use this link to watch or re-edit your highlights
+                </p>
+              )}
             </div>
           )}
         </div>
