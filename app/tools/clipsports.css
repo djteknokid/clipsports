@@ -10,6 +10,12 @@
   padding: 24px 16px;
 }
 
+@media (max-width: 480px) {
+  .app {
+    padding: 16px 10px;
+  }
+}
+
 .container {
   width: 100%;
   max-width: 640px;
@@ -1664,3 +1670,38 @@ header p {
 .clip-entry-sep,
 .clip-entry-yt-form,
 .clip-entry-btn { display: none; }
+
+@media (max-width: 480px) {
+  .clip-entry-wrap {
+    max-width: 100%;
+    padding: 0 4px;
+  }
+
+  .clip-entry-card-v2 {
+    border-radius: 14px;
+    padding: 24px 18px 20px;
+  }
+
+  .clip-entry-title {
+    font-size: 20px;
+  }
+
+  .clip-entry-subtitle {
+    font-size: 12px;
+    margin-bottom: 16px;
+  }
+
+  .clip-entry-primary-btn {
+    padding: 13px 16px;
+    font-size: 14px;
+  }
+
+  .clip-entry-url-row {
+    padding: 10px 12px;
+  }
+
+  .clip-entry-url-input {
+    font-size: 13px;
+  }
+}
+
