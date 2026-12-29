@@ -1079,14 +1079,14 @@ header p {
 /* Make clip page header/container full-width on mobile */
 @media (max-width: 768px) {
   .app-wide {
-    padding: 16px;
+    padding: 12px 0;
     align-items: flex-start;
   }
   .container-wide {
     max-width: 100%;
   }
   .header-row {
-    padding-bottom: 8px;
+    padding: 0 12px 8px;
   }
 }
 
@@ -1441,6 +1441,44 @@ header p {
   }
   .ym-clock {
     font-size: 36px;
+  }
+  .spot-exporter {
+    grid-template-columns: 1fr;
+  }
+  .se-queue {
+    position: static;
+  }
+  .se-queue .clip-list {
+    max-height: none;
+  }
+  .player-wrapper {
+    border-radius: 0;
+  }
+  .transport {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .transport-spacer {
+    display: none;
+  }
+  .timeline-wrapper {
+    touch-action: none;
+  }
+  .tl-zoom-bar {
+    padding: 6px 8px;
+  }
+  .header-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .clip-row {
+    flex-wrap: wrap;
+  }
+  .clip-actions {
+    padding: 10px 12px;
+  }
+  .export-btn {
+    width: 100%;
   }
 }
 
