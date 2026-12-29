@@ -1,19 +1,13 @@
-import Stripe from "stripe";
+import { Polar } from "@polar-sh/sdk";
 import { NextResponse } from "next/server";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+const polar = new Polar({ accessToken: process.env.POLAR_API_KEY! });
 
 export async function POST() {
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    line_items: [{ price: process.env.STRIPE_PRICE_ID!, quantity: 1 }],
-    success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/unlock?key={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/marker`,
-    billing_address_collection: "auto",
-    custom_text: {
-      submit: { message: "Your license key will be emailed and available immediately after payment." },
-    },
+  const checkout = await polar.checkouts.custom.create({
+    productId: process.env.POLAR_PRODUCT_ID!,
+    successUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/unlock?checkout_id={CHECKOUT_ID}`,
   });
 
-  return NextResponse.json({ url: session.url });
+  return NextResponse.json({ url: checkout.url });
 }
