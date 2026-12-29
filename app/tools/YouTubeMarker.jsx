@@ -278,67 +278,11 @@ function TimelineTrack({
 }
 
 // ── Share modal ───────────────────────────────────────────────────────────
-function ShareModal({ videoId, clips, onClose }) {
-  const shareUrl = buildShareUrl(videoId, clips)
-  const fullUrl = typeof window !== 'undefined' ? window.location.origin + shareUrl : shareUrl
-  const [copied, setCopied] = useState(false)
+// (removed — share link is shown inline in the queue)
 
-  function copyLink() {
-    navigator.clipboard.writeText(fullUrl).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    }).catch(() => {})
-  }
-
-  return (
-    <div style={{
-      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
-    }} onClick={onClose}>
-      <div style={{
-        background: '#fff', borderRadius: 16, padding: 28, maxWidth: 520, width: '90%',
-        boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
-      }} onClick={e => e.stopPropagation()}>
-        <h2 style={{ margin: '0 0 4px', fontSize: 20, fontWeight: 700 }}>Share highlights</h2>
-        <p style={{ margin: '0 0 20px', fontSize: 13, color: 'var(--muted)' }}>
-          {clips.length} clip{clips.length !== 1 ? 's' : ''} — anyone with this link can view them
-        </p>
-
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          <input
-            readOnly
-            value={fullUrl}
-            className="merge-name-input"
-            style={{ flex: 1, fontSize: 12, color: 'var(--muted)' }}
-            onFocus={e => e.target.select()}
-          />
-          <button className="btn-primary" style={{ flexShrink: 0 }} onClick={copyLink}>
-            {copied ? '✓ Copied!' : 'Copy link'}
-          </button>
-        </div>
-
-        <div className="clip-list" style={{ marginBottom: 20 }}>
-          <div className="clip-list-header">
-            <span className="clip-list-title">Preview</span>
-          </div>
-          {clips.map((c, i) => (
-            <div key={c.id} className="clip-row">
-              <span className="clip-num">{i + 1}</span>
-              <span className="clip-label-text">{c.name || `clip ${i + 1}`}</span>
-              <span className="clip-range">{formatSecs(c.start)} → {formatSecs(c.end)}</span>
-            </div>
-          ))}
-        </div>
-
-        <button className="btn-ghost" style={{ width: '100%' }} onClick={onClose}>Close</button>
-      </div>
-    </div>
-  )
-}
-
-export default function YouTubeMarker() {
+export default function YouTubeMarker({ initialVideoId = null }) {
   const [url, setUrl] = useState('')
-  const [videoId, setVideoId] = useState(null)
+  const [videoId, setVideoId] = useState(initialVideoId)
   const [urlError, setUrlError] = useState('')
   const [duration, setDuration] = useState(0)
   const [currentTime, setCurrentTime] = useState(0)
@@ -347,7 +291,7 @@ export default function YouTubeMarker() {
   const [selectedClipId, setSelectedClipId] = useState(null)
   const [editingClipId, setEditingClipId] = useState(null)
   const [highlightFlash, setHighlightFlash] = useState(false)
-  const [showShare, setShowShare] = useState(false)
+  const [copied, setCopied] = useState(false)
   const [winStart, setWinStart] = useState(0)
   const [winEnd, setWinEnd] = useState(0)
 
@@ -445,7 +389,6 @@ export default function YouTubeMarker() {
     setUrlError('')
     setClips([])
     setSelectedClipId(null)
-    setShowShare(false)
     setVideoId(id)
   }
 
@@ -568,11 +511,20 @@ export default function YouTubeMarker() {
   }
 
   // ── Main editor (mirrors SpotExporter layout exactly) ────────────────────
+  const shareUrl = videoId && clips.length > 0
+    ? (typeof window !== 'undefined' ? window.location.origin : '') + buildShareUrl(videoId, clips)
+    : null
+
+  function copyLink() {
+    if (!shareUrl) return
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }).catch(() => {})
+  }
+
   return (
     <div className="spot-exporter">
-      {showShare && clips.length > 0 && (
-        <ShareModal videoId={videoId} clips={clips} onClose={() => setShowShare(false)} />
-      )}
 
       {/* ── Left: player + controls ── */}
       <div className="se-main">
@@ -742,8 +694,21 @@ export default function YouTubeMarker() {
 
           {clips.length > 0 && (
             <div className="clip-actions">
-              <button className="btn-primary export-btn" onClick={() => setShowShare(true)}>
-                Create link →
+              {shareUrl && (
+                <input
+                  readOnly
+                  value={shareUrl}
+                  className="merge-name-input"
+                  style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}
+                  onFocus={e => e.target.select()}
+                />
+              )}
+              <button
+                className="btn-primary export-btn"
+                onClick={copyLink}
+                disabled={!shareUrl}
+              >
+                {copied ? '✓ Copied!' : 'Copy link'}
               </button>
             </div>
           )}
