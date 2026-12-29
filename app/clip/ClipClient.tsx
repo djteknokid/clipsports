@@ -7,9 +7,8 @@ import "../tools/clipsports.css";
 declare const gtag: (...args: unknown[]) => void;
 
 const SpotExporter = dynamic(() => import("../tools/SpotExporter"), { ssr: false });
-const YouTubeMarker = dynamic(() => import("../tools/YouTubeMarker"), { ssr: false });
 
-type Mode = null | "file" | "youtube";
+type Mode = null | "file";
 
 function parseYouTubeId(input: string) {
   const patterns = [
@@ -31,7 +30,6 @@ export default function ClipClient() {
   const [mode, setMode] = useState<Mode>(null);
   const [ytUrl, setYtUrl] = useState("");
   const [ytError, setYtError] = useState("");
-  const [initialVideoId, setInitialVideoId] = useState<string | null>(null);
   const [clipboardUrl, setClipboardUrl] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -52,20 +50,17 @@ export default function ClipClient() {
     const id = parseYouTubeId(ytUrl);
     if (!id) { setYtError("Paste a valid YouTube URL or video ID."); return; }
     setYtError("");
-    setInitialVideoId(id);
-    setMode("youtube");
+    window.location.href = `/marker?v=${id}`;
   }
 
   function handleClipboardPaste() {
     if (!clipboardUrl) return;
     const id = parseYouTubeId(clipboardUrl);
     if (!id) return;
-    setInitialVideoId(id);
-    setMode("youtube");
+    window.location.href = `/marker?v=${id}`;
   }
 
   if (mode === "file") return <SpotExporter />;
-  if (mode === "youtube") return <YouTubeMarker initialVideoId={initialVideoId as string} />;
 
   return (
     <div className="clip-entry-wrap">

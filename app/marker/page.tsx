@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import MarkerClient from "./MarkerClient";
 
 export const metadata: Metadata = {
@@ -22,7 +23,9 @@ export default function MarkerPage() {
             </div>
           </div>
         </header>
-        <MarkerClient />
+        <Suspense>
+          <MarkerClient />
+        </Suspense>
       </div>
     </div>
   );
