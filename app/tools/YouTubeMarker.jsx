@@ -5,11 +5,13 @@ let _ytPlayerCounter = 0
 const HIGHLIGHT_PAD = 5
 
 function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches
+  })
   useEffect(() => {
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
     const mq = window.matchMedia('(max-width: 768px)')
-    setIsMobile(isIOS || mq.matches)
     const handler = (e) => setIsMobile(isIOS || e.matches)
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)
