@@ -280,6 +280,7 @@ function TimelineTrack({
 // ── Share modal ───────────────────────────────────────────────────────────
 // (removed — share link is shown inline in the queue)
 
+/** @param {{ initialVideoId?: string | null }} props */
 export default function YouTubeMarker({ initialVideoId = null }) {
   const [url, setUrl] = useState('')
   const [videoId, setVideoId] = useState(initialVideoId)

@@ -44,7 +44,7 @@ export default function ClipClient() {
   }
 
   if (mode === "file") return <SpotExporter />;
-  if (mode === "youtube") return <YouTubeMarker initialVideoId={initialVideoId} />;
+  if (mode === "youtube") return <YouTubeMarker initialVideoId={initialVideoId as string} />;
 
   return (
     <div className="clip-entry-grid">
