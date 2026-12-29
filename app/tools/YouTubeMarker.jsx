@@ -605,7 +605,47 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   if (isMobile && videoId) {
     return (
-      <div className="se-mobile" style={{ paddingBottom: 72 }}>
+      <>
+        {showPaywall && createPortal(
+          <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
+            <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
+              <button className="cs-paywall-close" onClick={() => setShowPaywall(false)}>✕</button>
+              <div className="cs-paywall-lock">◆</div>
+              <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
+              <p className="cs-paywall-desc">You've used your 5 free highlights. Upgrade to Pro for unlimited highlights on any video.</p>
+              <button
+                className="cs-paywall-pay-btn"
+                onClick={async () => {
+                  const res = await fetch('/api/checkout', { method: 'POST' })
+                  const { url } = await res.json()
+                  window.location.href = url
+                }}
+              >
+                Unlock Pro — $4.99
+              </button>
+              <div className="cs-paywall-divider"><span>Already have a key?</span></div>
+              <div className="cs-paywall-key-row">
+                <input
+                  className="cs-paywall-key-input"
+                  placeholder="Enter license key..."
+                  value={paywallKey}
+                  onChange={e => { setPaywallKey(e.target.value); setPaywallKeyError('') }}
+                  onKeyDown={e => { if (e.key === 'Enter') activateKey(paywallKey) }}
+                />
+                <button
+                  className="cs-paywall-key-btn"
+                  onClick={() => activateKey(paywallKey)}
+                  disabled={paywallKeyLoading || !paywallKey.trim()}
+                >
+                  {paywallKeyLoading ? '...' : 'Unlock'}
+                </button>
+              </div>
+              {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
+            </div>
+          </div>,
+          document.body
+        )}
+        <div className="se-mobile" style={{ paddingBottom: 72 }}>
         <div className="se-mobile-video">
           <div id={playerIdRef.current} style={{ width: '100%', height: '100%' }} />
         </div>
@@ -763,6 +803,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
           )}
         </div>
       </div>
+      </>
     )
   }
 
