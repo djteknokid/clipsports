@@ -1555,6 +1555,10 @@ header p {
 
 .clip-entry-primary-btn:hover { opacity: 0.88; }
 
+.clip-entry-primary-btn-red {
+  background: #ff0000;
+}
+
 .clip-entry-hint {
   font-size: 12px;
   color: var(--muted);

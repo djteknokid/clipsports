@@ -99,8 +99,9 @@ export default function ClipClient() {
         {/* YouTube input */}
         <form onSubmit={handleYtSubmit} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="clip-entry-url-row">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, color: "var(--muted)" }}>
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            <svg width="20" height="14" viewBox="0 0 20 14" fill="none" style={{ flexShrink: 0 }}>
+              <rect width="20" height="14" rx="3" fill="#FF0000"/>
+              <path d="M8 4l5 3-5 3V4Z" fill="#fff"/>
             </svg>
             <input
               ref={inputRef}
@@ -112,7 +113,7 @@ export default function ClipClient() {
             />
           </div>
           {ytError && <p className="ym-url-error" style={{ margin: 0 }}>{ytError}</p>}
-          <button type="submit" className="clip-entry-primary-btn">
+          <button type="submit" className="clip-entry-primary-btn clip-entry-primary-btn-red">
             Load video
           </button>
         </form>
