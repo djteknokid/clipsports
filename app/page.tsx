@@ -203,7 +203,11 @@ export default function Home() {
 
       <footer className="lp-footer lp-container">
         <span>© 2026 ClipSports</span>
-        <span>Made for sports parents and athletes.</span>
+        <span>
+          <Link href="/privacy" style={{ color: "var(--muted)", textDecoration: "none" }}>Privacy Policy</Link>
+          {" · "}
+          <Link href="/terms" style={{ color: "var(--muted)", textDecoration: "none" }}>Terms of Service</Link>
+        </span>
       </footer>
 
     </div>
