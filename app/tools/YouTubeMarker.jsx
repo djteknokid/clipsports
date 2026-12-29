@@ -295,15 +295,19 @@ function TimelineTrack({
 // ── Share modal ───────────────────────────────────────────────────────────
 // (removed — share link is shown inline in the queue)
 
-/** @param {{ initialVideoId?: string | null }} props */
-export default function YouTubeMarker({ initialVideoId = null }) {
+/** @param {{ initialVideoId?: string | null, initialClips?: Array<{id: number, start: number, end: number, name: string}> }} props */
+export default function YouTubeMarker({ initialVideoId = null, initialClips = [] }) {
   const [url, setUrl] = useState('')
   const [videoId, setVideoId] = useState(initialVideoId)
   const [urlError, setUrlError] = useState('')
   const [duration, setDuration] = useState(0)
   const [currentTime, setCurrentTime] = useState(0)
   const [playerReady, setPlayerReady] = useState(false)
-  const [clips, setClips] = useState([])
+  const [clips, setClips] = useState(() =>
+    initialClips.length > 0
+      ? initialClips.map((c, i) => ({ ...c, id: c.id ?? Date.now() + i }))
+      : []
+  )
   const [selectedClipId, setSelectedClipId] = useState(null)
   const [editingClipId, setEditingClipId] = useState(null)
   const [highlightFlash, setHighlightFlash] = useState(false)
