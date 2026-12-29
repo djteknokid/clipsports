@@ -542,7 +542,7 @@ export default function YouTubeMarker({ initialVideoId = null }) {
 
   if (isMobile && videoId) {
     return (
-      <div className="se-mobile">
+      <div className="se-mobile" style={clips.length > 0 ? { paddingBottom: 72 } : undefined}>
         <div className="se-mobile-video">
           <div id={playerIdRef.current} style={{ width: '100%', height: '100%' }} />
         </div>
@@ -683,17 +683,26 @@ export default function YouTubeMarker({ initialVideoId = null }) {
                     readOnly
                     value={shareUrl}
                     className="merge-name-input"
-                    style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}
+                    style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 0 }}
                     onFocus={e => e.target.select()}
                   />
                 </>
               )}
-              <button className="btn-primary export-btn" onClick={copyLink} disabled={!shareUrl}>
-                {copied ? '✓ Copied!' : 'Copy link'}
-              </button>
             </div>
           )}
         </div>
+
+        {/* Sticky bottom bar — appears as soon as first clip is marked */}
+        {clips.length > 0 && (
+          <div className="se-mobile-sticky-bar">
+            <span className="se-mobile-sticky-label">
+              {clips.length} highlight{clips.length !== 1 ? 's' : ''} ready
+            </span>
+            <button className="btn-primary se-mobile-sticky-btn" onClick={copyLink} disabled={!shareUrl}>
+              {copied ? '✓ Copied!' : 'Copy link'}
+            </button>
+          </div>
+        )}
       </div>
     )
   }
