@@ -12,6 +12,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ valid: false }, { status: 400 });
   }
 
+  if (key.trim().toUpperCase() === process.env.MASTER_LICENSE_KEY?.toUpperCase()) {
+    return NextResponse.json({ valid: true });
+  }
+
   const { data, error } = await supabase
     .from("licenses")
     .select("machines")
