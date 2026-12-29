@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { getFFmpeg, fetchFile } from './ffmpeg'
+import { getFingerprint } from './fingerprint'
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(() => {
@@ -316,6 +317,11 @@ export default function SpotExporter() {
   const [loading, setLoading] = useState(false)
   const [editingClipId, setEditingClipId] = useState(null)
   const dragReorder = null
+  const [isPro, setIsPro] = useState(false)
+  const [showPaywall, setShowPaywall] = useState(false)
+  const [paywallKey, setPaywallKey] = useState('')
+  const [paywallKeyError, setPaywallKeyError] = useState('')
+  const [paywallKeyLoading, setPaywallKeyLoading] = useState(false)
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
@@ -330,8 +336,46 @@ export default function SpotExporter() {
     }
   }, [duration])
 
+  // Check pro status on mount
+  useEffect(() => {
+    const key = localStorage.getItem('cs_pro_key')
+    if (!key) return
+    getFingerprint().then(fingerprint => {
+      fetch('/api/validate-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, fingerprint }),
+      }).then(r => r.json()).then(d => { if (d.valid) setIsPro(true) }).catch(() => {})
+    })
+  }, [])
+
+  async function activateKey(key) {
+    setPaywallKeyLoading(true)
+    setPaywallKeyError('')
+    const fingerprint = await getFingerprint()
+    const res = await fetch('/api/validate-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: key.trim().toUpperCase(), fingerprint }),
+    })
+    const data = await res.json()
+    setPaywallKeyLoading(false)
+    if (data.valid) {
+      localStorage.setItem('cs_pro_key', key.trim().toUpperCase())
+      setIsPro(true)
+      setShowPaywall(false)
+    } else {
+      setPaywallKeyError(
+        data.reason === 'machine_limit'
+          ? 'Device limit reached. Email support@clipsports.app to reset.'
+          : 'Invalid key. Check your email and try again.'
+      )
+    }
+  }
+
   function dropHighlight(atTime) {
     if (!duration) return
+    if (!isPro && clips.length >= 5) { setShowPaywall(true); return }
     const start = Math.max(0, atTime - HIGHLIGHT_PAD)
     const end = Math.min(duration, atTime + HIGHLIGHT_PAD)
     if (end - start < 0.5) return
@@ -824,6 +868,46 @@ export default function SpotExporter() {
 
   return (
     <div className={`spot-exporter${maximized ? ' maximized' : ''}`}>
+
+      {/* Paywall modal */}
+      {showPaywall && (
+        <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
+          <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
+            <button className="cs-paywall-close" onClick={() => setShowPaywall(false)}>✕</button>
+            <div className="cs-paywall-lock">◆</div>
+            <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
+            <p className="cs-paywall-desc">You've used your 5 free highlights. Upgrade to Pro for unlimited highlights on any video.</p>
+            <button
+              className="cs-paywall-pay-btn"
+              onClick={async () => {
+                const res = await fetch('/api/checkout', { method: 'POST' })
+                const { url } = await res.json()
+                window.location.href = url
+              }}
+            >
+              Unlock Pro — $4.99
+            </button>
+            <div className="cs-paywall-divider"><span>Already have a key?</span></div>
+            <div className="cs-paywall-key-row">
+              <input
+                className="cs-paywall-key-input"
+                placeholder="Enter license key..."
+                value={paywallKey}
+                onChange={e => { setPaywallKey(e.target.value); setPaywallKeyError('') }}
+                onKeyDown={e => { if (e.key === 'Enter') activateKey(paywallKey) }}
+              />
+              <button
+                className="cs-paywall-key-btn"
+                onClick={() => activateKey(paywallKey)}
+                disabled={paywallKeyLoading || !paywallKey.trim()}
+              >
+                {paywallKeyLoading ? '...' : 'Unlock'}
+              </button>
+            </div>
+            {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
+          </div>
+        </div>
+      )}
 
       {/* ── Left: video + controls ── */}
       <div className="se-main">
