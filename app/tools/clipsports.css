@@ -120,6 +120,7 @@ header p {
   gap: 32px;
   font-size: 14px;
   font-weight: 500;
+  margin-left: auto;
 }
 .lp-nav-link {
   color: var(--text);

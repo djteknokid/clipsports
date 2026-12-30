@@ -100,17 +100,8 @@ export default function Home() {
         </Link>
         <nav className="lp-nav">
           <a href="#how-it-works" className="lp-nav-link">How it works</a>
-          <a href="#tools" className="lp-nav-link">Features</a>
           <a href="#faq" className="lp-nav-link">FAQ</a>
         </nav>
-        <Link
-          href="/clip"
-          className="lp-btn lp-btn-primary"
-          style={{ padding: "9px 20px", fontSize: 14 }}
-          onClick={() => { if (typeof gtag !== "undefined") gtag("event", "hero_cta_clicked", {}); }}
-        >
-          Start Clipping Free
-        </Link>
       </header>
 
       <main className="lp-container">
