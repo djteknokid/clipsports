@@ -107,6 +107,13 @@ export default function Home() {
               <li>No upload required</li>
               <li>4 free highlights — no card needed</li>
             </ul>
+            <Link
+              href="/clip"
+              className="lp-btn lp-btn-primary lp-hero-cta"
+              onClick={() => { if (typeof gtag !== "undefined") gtag("event", "hero_cta_clicked", {}); }}
+            >
+              Start Clipping Free →
+            </Link>
           </div>
           <div className="lp-hero-right">
             <Image
@@ -118,31 +125,6 @@ export default function Home() {
               className="lp-hero-img"
             />
           </div>
-        </section>
-
-        {/* Tools */}
-        <section className="lp-tools-single" id="tools">
-          <article className="lp-tool-card featured">
-            <div className="lp-tool-icon">
-              <svg viewBox="0 0 24 24" fill="none">
-                <circle cx="6" cy="6" r="3" stroke="currentColor" strokeWidth="1.8"/>
-                <circle cx="6" cy="18" r="3" stroke="currentColor" strokeWidth="1.8"/>
-                <path d="m8 8 13 13M8 16 21 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-              </svg>
-            </div>
-            <h2 className="lp-tool-name">Clip Highlights</h2>
-            <p className="lp-tool-headline featured">The easiest way to clip sports highlights. For free.</p>
-            <p className="lp-tool-desc">
-              Upload a video or paste a YouTube link. Mark highlights while watching, then export clips or share a link. Works on YouTube game footage shared by your coach or club.
-            </p>
-            <Link
-              href="/clip"
-              className="lp-btn lp-tool-btn lp-btn-primary"
-              onClick={() => { if (typeof gtag !== "undefined") gtag("event", "tool_cta_clicked", { tool_id: "clip" }); }}
-            >
-              Clip Highlights Now <span>→</span>
-            </Link>
-          </article>
         </section>
 
         {/* Sport pills */}
