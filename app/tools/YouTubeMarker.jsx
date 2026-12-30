@@ -2,17 +2,14 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { getFingerprint } from './fingerprint'
 
-function PaywallModal({ onClose, reason, checkoutLoading, onCheckout, paywallKey, setPaywallKey, paywallKeyError, setPaywallKeyError, paywallKeyLoading, onActivateKey }) {
-  const desc = reason === 'link_limit'
-    ? 'This link has more than 5 highlights. Upgrade to Pro to edit it.'
-    : "You've used your 5 free highlights. Upgrade to Pro for unlimited highlights."
+function PaywallModal({ onClose, checkoutLoading, onCheckout, paywallKey, setPaywallKey, paywallKeyError, setPaywallKeyError, paywallKeyLoading, onActivateKey }) {
   return createPortal(
     <div className="cs-paywall-overlay" onClick={onClose}>
       <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
         <button className="cs-paywall-close" onClick={onClose}>✕</button>
         <div className="cs-paywall-lock">◆</div>
         <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
-        <p className="cs-paywall-desc">{desc}</p>
+        <p className="cs-paywall-desc">You've used your 4 free highlights. Upgrade to Pro for unlimited highlights.</p>
         <button
           className="cs-paywall-pay-btn"
           onClick={onCheckout}
@@ -398,10 +395,10 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     })
   }, [])
 
-  // If the link already has more than 5 clips, block editing immediately for non-pro
+  // Block non-pro users who open a link that already has 4+ clips
   useEffect(() => {
-    if (initialClipCount > 4) { setPaywallReason('link_limit'); setShowPaywall(true) }
-  }, [])
+    if (!isPro && clips.length >= 4) { setPaywallReason('link_limit'); setShowPaywall(true) }
+  }, [isPro])
 
   async function activateKey(key) {
     setPaywallKeyLoading(true)
@@ -544,7 +541,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   const dropHighlight = useCallback(() => {
     if (!playerReady) return
-    if (!isPro && (initialClipCount > 4 || (clips.length - initialClipCount) >= 4)) { setPaywallReason(initialClipCount > 4 ? 'link_limit' : ''); setShowPaywall(true); return }
+    if (!isPro && clips.length >= 4) { setPaywallReason(clips.length >= 4 ? 'limit' : ''); setShowPaywall(true); return }
     const t = playerRef.current && typeof playerRef.current.getCurrentTime === 'function'
       ? playerRef.current.getCurrentTime()
       : currentTime
@@ -670,7 +667,6 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     return (
       <>
         {showPaywall && <PaywallModal
-          reason={paywallReason}
           onClose={() => setShowPaywall(false)}
           checkoutLoading={checkoutLoading} onCheckout={startCheckout}
           paywallKey={paywallKey} setPaywallKey={setPaywallKey}
@@ -845,7 +841,6 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
       {/* Paywall modal */}
       {showPaywall && <PaywallModal
-        reason={paywallReason}
         onClose={() => setShowPaywall(false)}
         checkoutLoading={checkoutLoading} onCheckout={startCheckout}
         paywallKey={paywallKey} setPaywallKey={setPaywallKey}
