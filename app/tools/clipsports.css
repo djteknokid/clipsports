@@ -154,6 +154,18 @@ header p {
 .lp-hero {
   padding: 24px 0 20px;
 }
+.lp-hero-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid var(--blue);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--blue);
+  background: #e8f0ff;
+  margin-bottom: 16px;
+}
 .lp-hero-h1 {
   margin: 0 0 10px;
   font-size: clamp(28px, 4vw, 48px);
@@ -246,6 +258,25 @@ header p {
 }
 .lp-tool-btn span { font-size: 20px; }
 
+/* Sport pills */
+.lp-sport-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.lp-sport-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--surface);
+}
+
 /* Privacy */
 .lp-privacy {
   text-align: center;
@@ -304,6 +335,7 @@ header p {
 @media (max-width: 800px) {
   .lp-container { width: calc(100% - 40px); }
   .lp-header { min-height: 52px; }
+  .lp-nav { display: none; }
   .lp-hero { padding: 20px 0 16px; }
   .lp-hero-desc { font-size: 15px; }
   .lp-tools-grid { grid-template-columns: 1fr; }
@@ -311,6 +343,7 @@ header p {
   .lp-privacy { padding: 48px 0; }
   .lp-usecases-grid { grid-template-columns: 1fr; }
   .lp-footer { flex-direction: column; }
+  .lp-sport-pills { gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

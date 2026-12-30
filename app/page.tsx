@@ -5,124 +5,40 @@ import "./tools/clipsports.css";
 
 declare const gtag: (...args: unknown[]) => void;
 
-const TOOLS = [
-  {
-    id: "clip",
-    href: "/clip",
-    name: "Clip Highlights",
-    headline: "The easiest way to clip sports highlights. For free.",
-    description: "Upload a video or paste a YouTube link. Mark highlights while watching, then export clips or share a link.",
-    cta: "Clip Highlights",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none">
-        <circle cx="6" cy="6" r="3" stroke="currentColor" strokeWidth="1.8"/>
-        <circle cx="6" cy="18" r="3" stroke="currentColor" strokeWidth="1.8"/>
-        <path d="m8 8 13 13M8 16 21 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-      </svg>
-    ),
-    featured: true,
-  },
-  {
-    id: "merge",
-    href: "/merge",
-    name: "Video Merger",
-    headline: "Turn your favorite plays into one highlight reel.",
-    description: "Combine your favorite clips into one highlight reel.",
-    cta: "Merge Videos",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    ),
-    featured: false,
-  },
-];
-
-const HOW_IT_WORKS = [
-  {
-    step: "1",
-    title: "Open your game footage",
-    body: "Drop any MP4, MOV, or MKV file directly into the tool — or paste a YouTube link to game footage shared by a coach or parent. Nothing leaves your device.",
-  },
-  {
-    step: "2",
-    title: "Mark your highlights while you watch",
-    body: "Press H (or tap Highlight on mobile) while the video plays to instantly drop a marker at the current moment. Each marker creates a 10-second clip centered on that play.",
-  },
-  {
-    step: "3",
-    title: "Trim and rename each clip",
-    body: "Drag the handles on the timeline to fine-tune the start and end of each clip. Give each one a name — 'Goal', 'Save', 'Assist' — to keep your reel organized.",
-  },
-  {
-    step: "4",
-    title: "Export or share in one click",
-    body: "Export all clips at once as individual files, or merge them into a single highlight reel. For YouTube footage, copy a shareable link that opens your highlights on any device — no download needed.",
-  },
-];
-
 const FAQ = [
   {
     q: "Is ClipSports free?",
-    a: "Yes, completely free. No account, no subscription, no watermarks. All tools on ClipSports are free to use with no limits.",
+    a: "The YouTube Marker and Video Merger are free. Clip Highlights (file-based) gives you 4 free highlights per session — after that, Pro is $4.99 one-time.",
   },
   {
     q: "Does my video get uploaded to a server?",
-    a: "No. All processing happens in your browser using WebAssembly (FFmpeg). Your footage never leaves your device — not even temporarily. This also means it works offline once the page is loaded.",
+    a: "No. All processing happens in your browser using WebAssembly (FFmpeg). Your footage never leaves your device — not even temporarily.",
   },
   {
     q: "What video formats are supported?",
-    a: "MP4, MOV, and MKV. These cover the vast majority of footage from phones, action cameras, and game recording software. Works on both desktop and mobile.",
+    a: "MP4, MOV, and MKV. Works on both desktop and mobile.",
   },
   {
     q: "What sports does it work for?",
-    a: "Any sport with game footage. ClipSports is used for soccer, basketball, football, baseball, lacrosse, hockey, volleyball, gymnastics, swimming, and more. If you have a video file, it works.",
+    a: "Any sport with game footage — soccer, basketball, football, baseball, lacrosse, hockey, volleyball, gymnastics, and more.",
   },
   {
     q: "Can I use ClipSports on my phone?",
-    a: "Yes. The YouTube Highlight Marker is fully optimized for mobile — load a game link, tap Highlight while you watch, and copy a shareable link. The file-based Clip Extractor works on mobile but is best on desktop for precise timeline editing.",
+    a: "Yes. The YouTube Highlight Marker is fully optimized for mobile — load a game link, tap Highlight while you watch, and copy a shareable link.",
   },
   {
     q: "How does the YouTube Highlight Marker work?",
-    a: "Paste any YouTube link — game footage shared by a coach, club, or parent — and mark moments while you watch. ClipSports generates a shareable link that anyone can open to jump directly to your highlights. No downloads, no editing software needed.",
+    a: "Paste any YouTube link — game footage shared by a coach, club, or parent — and mark moments while you watch. ClipSports generates a shareable link that anyone can open to jump directly to your highlights.",
   },
   {
     q: "Can I re-edit my highlight video later?",
-    a: "Yes. Your 'Your Highlight Video' link encodes all your clip timestamps in the URL itself. Paste it back into ClipSports at any time to reopen the editor with all your highlights loaded — add more clips, remove old ones, then copy a new link.",
-  },
-  {
-    q: "How long does it take to export clips?",
-    a: "Export speed depends on your device and clip length, but most clips export in a few seconds. All processing runs locally on your CPU — no internet connection required after the page loads.",
+    a: "Yes. Your highlight link encodes all timestamps in the URL itself. Paste it back into ClipSports at any time to reopen the editor with all your highlights loaded.",
   },
   {
     q: "Can coaches and parents use this?",
-    a: "Absolutely. ClipSports is designed for the whole sports family — athletes building recruiting reels, parents capturing game moments, and coaches reviewing footage with their team. No technical knowledge required.",
-  },
-  {
-    q: "Is there a limit on video file size or length?",
-    a: "There is no hard limit — full game footage works. Very large files (over 4GB) may be slower to load on some devices. For best performance, use a laptop or desktop for long full-game files.",
+    a: "Absolutely. ClipSports is designed for athletes building recruiting reels, parents capturing game moments, and coaches reviewing footage with their team.",
   },
 ];
-
-const USE_CASES = [
-  {
-    title: "Youth sports recruiting reels",
-    body: "Athletes use ClipSports to build highlight reels from game footage for college recruiting. Upload full game video, mark every standout play, and export a polished reel in minutes — no editing experience needed.",
-  },
-  {
-    title: "Share game moments with family",
-    body: "Paste the YouTube link your coach shared after the game. Mark the goal, the save, the big play — then send one link to grandparents, relatives, and friends who couldn't be there. They click and go straight to the moment.",
-  },
-  {
-    title: "Coach film review",
-    body: "Coaches use the YouTube Marker to highlight teaching moments in game footage. Mark defensive breakdowns, great reads, positioning errors — then share a link with the team that jumps to each moment for review.",
-  },
-  {
-    title: "Club and academy teams",
-    body: "Team managers paste game footage links and let players and parents mark their own moments. Everyone gets the same video; each person builds their own highlight link from it.",
-  },
-];
-
 
 const JSON_LD = {
   "@context": "https://schema.org",
@@ -147,23 +63,11 @@ const JSON_LD = {
     },
     {
       "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Is ClipSports free?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes, ClipSports is completely free to use with no account required." },
-        },
-        {
-          "@type": "Question",
-          "name": "Do I need to upload my video to a server?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. All video processing happens directly in your browser. Your footage never leaves your device." },
-        },
-        {
-          "@type": "Question",
-          "name": "What video formats does ClipSports support?",
-          "acceptedAnswer": { "@type": "Answer", "text": "ClipSports supports MP4, MOV, and MKV video files." },
-        },
-      ],
+      "mainEntity": FAQ.map((f) => ({
+        "@type": "Question",
+        "name": f.q,
+        "acceptedAnswer": { "@type": "Answer", "text": f.a },
+      })),
     },
   ],
 };
@@ -184,47 +88,116 @@ export default function Home() {
           </svg>
           <span>ClipSports</span>
         </Link>
+        <nav className="lp-nav">
+          <a href="#how-it-works" className="lp-nav-link">How it works</a>
+          <a href="#tools" className="lp-nav-link">Features</a>
+          <a href="#faq" className="lp-nav-link">Pricing (Always Free)</a>
+        </nav>
+        <Link
+          href="/clip"
+          className="lp-btn lp-btn-primary"
+          style={{ padding: "9px 20px", fontSize: 14 }}
+          onClick={() => { if (typeof gtag !== "undefined") gtag("event", "hero_cta_clicked", {}); }}
+        >
+          Start Clipping Free
+        </Link>
       </header>
 
       <main className="lp-container">
 
         {/* Hero */}
         <section className="lp-hero">
+          <div className="lp-hero-badge">⚡ 100% IN-BROWSER · INSTANT EXPORT</div>
           <h1 className="lp-hero-h1">
             Free Sports Video Tools.<br />
             <span className="lp-blue">No Uploads. No Account.</span>
           </h1>
           <p className="lp-hero-desc">
-            Clip youth sports highlights and create highlight reels right in your browser — for soccer, basketball, football, and more.
+            Clip youth sports highlights and create highlight reels right in your browser — works with your own videos <strong>and YouTube links</strong>. For soccer, basketball, football, lacrosse, and more.
           </p>
         </section>
 
         {/* Tools */}
         <section className="lp-tools-grid" id="tools">
-          {TOOLS.map((t) => (
-            <article key={t.id} className={`lp-tool-card${t.featured ? " featured" : ""}`}>
-              <div className="lp-tool-icon">{t.icon}</div>
-              <h2 className="lp-tool-name">{t.name}</h2>
-              <p className={`lp-tool-headline${t.featured ? " featured" : ""}`}>{t.headline}</p>
-              <p className="lp-tool-desc">{t.description}</p>
-              <Link
-                href={t.href}
-                className={`lp-btn lp-tool-btn ${t.featured ? "lp-btn-primary" : "lp-btn-outline"}`}
-                onClick={() => {
-                  if (typeof gtag !== "undefined") gtag("event", "tool_cta_clicked", { tool_id: t.id });
-                }}
-              >
-                {t.cta} <span>→</span>
-              </Link>
-            </article>
-          ))}
+          {/* Clip Highlights */}
+          <article className="lp-tool-card featured">
+            <div className="lp-tool-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="6" cy="6" r="3" stroke="currentColor" strokeWidth="1.8"/>
+                <circle cx="6" cy="18" r="3" stroke="currentColor" strokeWidth="1.8"/>
+                <path d="m8 8 13 13M8 16 21 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <h2 className="lp-tool-name">Clip Highlights</h2>
+            <p className="lp-tool-headline featured">The easiest way to clip sports highlights. For free.</p>
+            <p className="lp-tool-desc">
+              Upload a video or paste a YouTube link. Mark highlights while watching, then export clips or share a link. Works on YouTube game footage shared by your coach or club.
+            </p>
+            <Link
+              href="/clip"
+              className="lp-btn lp-tool-btn lp-btn-primary"
+              onClick={() => { if (typeof gtag !== "undefined") gtag("event", "tool_cta_clicked", { tool_id: "clip" }); }}
+            >
+              Clip Highlights Now <span>→</span>
+            </Link>
+          </article>
+
+          {/* Video Merger */}
+          <article className="lp-tool-card">
+            <div className="lp-tool-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <h2 className="lp-tool-name">Video Merger</h2>
+            <p className="lp-tool-headline">Combine your favorite plays into one epic highlight reel.</p>
+            <p className="lp-tool-desc">Drag in multiple clips and merge them into a single highlight video. Export in one click — no editing software needed.</p>
+            <Link
+              href="/merge"
+              className="lp-btn lp-tool-btn lp-btn-outline"
+              onClick={() => { if (typeof gtag !== "undefined") gtag("event", "tool_cta_clicked", { tool_id: "merge" }); }}
+            >
+              Merge Videos <span>→</span>
+            </Link>
+          </article>
         </section>
+
+        {/* Sport pills */}
+        <div className="lp-sport-pills">
+          <span>⚽ Soccer</span>
+          <span>🏀 Basketball</span>
+          <span>🏈 Football</span>
+          <span>🥍 Lacrosse</span>
+          <span>🏐 Volleyball</span>
+          <span>+ More</span>
+        </div>
 
         {/* How it works */}
         <section className="lp-how" id="how-it-works">
           <h2 className="lp-how-h2">How it works</h2>
           <div className="lp-how-steps">
-            {HOW_IT_WORKS.map((s) => (
+            {[
+              {
+                step: "1",
+                title: "Open your game footage",
+                body: "Drop any MP4, MOV, or MKV file — or paste a YouTube link to game footage shared by a coach or parent. Nothing leaves your device.",
+              },
+              {
+                step: "2",
+                title: "Mark your highlights while you watch",
+                body: "Press H (or tap Highlight on mobile) while the video plays to instantly drop a marker. Each marker creates a 10-second clip centered on that play.",
+              },
+              {
+                step: "3",
+                title: "Trim and rename each clip",
+                body: "Drag the handles on the timeline to fine-tune each clip. Give each one a name — 'Goal', 'Save', 'Assist' — to keep your reel organized.",
+              },
+              {
+                step: "4",
+                title: "Export or share in one click",
+                body: "Export all clips as individual files, or merge into a single highlight reel. For YouTube footage, copy a shareable link that opens your highlights on any device.",
+              },
+            ].map((s) => (
               <div key={s.step} className="lp-how-step">
                 <span className="lp-how-num">{s.step}</span>
                 <div>
@@ -242,19 +215,6 @@ export default function Home() {
           <p className="lp-privacy-desc">
             No cloud storage. No waiting for uploads. All video processing happens locally in your browser using WebAssembly — your footage never leaves your device.
           </p>
-        </section>
-
-        {/* Use Cases */}
-        <section className="lp-usecases" id="use-cases">
-          <h2 className="lp-usecases-h2">Who uses ClipSports</h2>
-          <div className="lp-usecases-grid">
-            {USE_CASES.map((u) => (
-              <div key={u.title} className="lp-usecase-card">
-                <h3 className="lp-usecase-title">{u.title}</h3>
-                <p className="lp-usecase-body">{u.body}</p>
-              </div>
-            ))}
-          </div>
         </section>
 
         {/* FAQ */}
@@ -280,7 +240,6 @@ export default function Home() {
           <Link href="/terms" style={{ color: "var(--muted)", textDecoration: "none" }}>Terms of Service</Link>
         </span>
       </footer>
-
     </div>
   );
 }
