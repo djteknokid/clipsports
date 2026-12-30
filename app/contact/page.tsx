@@ -85,7 +85,7 @@ export default function ContactPage() {
             </label>
             {status === "error" && (
               <p style={{ color: "#b91c1c", fontSize: 14, margin: "0 0 12px" }}>
-                Something went wrong. Email us directly at <a href="mailto:djteknokid@gmail.com" style={{ color: "inherit" }}>djteknokid@gmail.com</a>.
+                Something went wrong. Email us directly at <a href="mailto:hello@clipsports.app" style={{ color: "inherit" }}>hello@clipsports.app</a>.
               </p>
             )}
             <button
@@ -101,7 +101,7 @@ export default function ContactPage() {
 
         <p style={{ marginTop: 32, fontSize: 14, color: "var(--muted)" }}>
           Or email us directly at{" "}
-          <a href="mailto:djteknokid@gmail.com" style={{ color: "var(--blue)" }}>djteknokid@gmail.com</a>
+          <a href="mailto:hello@clipsports.app" style={{ color: "var(--blue)" }}>hello@clipsports.app</a>
         </p>
       </main>
 

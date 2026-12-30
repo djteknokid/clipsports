@@ -11,8 +11,8 @@ export async function POST(req: NextRequest) {
   }
 
   await resend.emails.send({
-    from: "ClipSports Contact <onboarding@resend.dev>",
-    to: "djteknokid@gmail.com",
+    from: "ClipSports <onboarding@resend.dev>",
+    to: "hello@clipsports.app",
     replyTo: email,
     subject: `ClipSports contact: ${name}`,
     text: `From: ${name} <${email}>\n\n${message}`,

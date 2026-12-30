@@ -101,6 +101,7 @@ export default function Home() {
         <nav className="lp-nav">
           <a href="#how-it-works" className="lp-nav-link">How it works</a>
           <a href="#faq" className="lp-nav-link">FAQ</a>
+          <Link href="/contact" className="lp-nav-link">Contact</Link>
         </nav>
       </header>
 
