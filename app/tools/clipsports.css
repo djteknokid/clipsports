@@ -351,12 +351,33 @@ header p {
 
 /* How it works */
 .lp-how { padding: 48px 0; border-top: 1px solid var(--border); }
-.lp-how-h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 28px; color: var(--text); }
-.lp-how-steps { display: flex; flex-direction: column; gap: 20px; }
-.lp-how-step { display: flex; gap: 16px; align-items: flex-start; }
-.lp-how-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.lp-how-title { font-size: 15px; font-weight: 600; color: var(--text); margin: 0 0 4px; }
-.lp-how-body { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.5; }
+.lp-how-h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 20px; color: var(--text); }
+
+/* Accordion */
+.lp-accordion { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.lp-accordion-item { border-bottom: 1px solid var(--border); }
+.lp-accordion-item:last-child { border-bottom: none; }
+.lp-accordion-item.open { background: #f8faff; }
+.lp-accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  gap: 12px;
+}
+.lp-accordion-trigger:hover { background: var(--surface); }
+.lp-accordion-item.open .lp-accordion-trigger { color: var(--blue); }
+.lp-accordion-chevron { flex-shrink: 0; color: var(--muted); transition: transform 0.2s; }
+.lp-accordion-item.open .lp-accordion-chevron { transform: rotate(180deg); color: var(--blue); }
+.lp-accordion-body { margin: 0; padding: 0 20px 18px; font-size: 15px; color: var(--muted); line-height: 1.6; }
 
 /* FAQ */
 .lp-usecases { padding: 48px 0; border-top: 1px solid var(--border); }

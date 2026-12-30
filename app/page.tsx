@@ -1,10 +1,29 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import "./tools/clipsports.css";
 
 declare const gtag: (...args: unknown[]) => void;
+
+const HOW_ITEMS = [
+  {
+    id: "your-video",
+    title: "Your video",
+    body: "Drop any MP4, MOV, or MKV file directly into ClipSports. Mark highlights while watching, trim each clip, and export them all at once — no upload, no account, nothing leaves your device.",
+  },
+  {
+    id: "youtube-link",
+    title: "YouTube link",
+    body: "Paste any YouTube link — game footage shared by a coach, club, or parent. Watch right inside ClipSports, tap Highlight to mark moments, then copy a shareable link your whole team can open.",
+  },
+  {
+    id: "clipsports-link",
+    title: "ClipSports link",
+    body: "Every highlight session generates a shareable link that encodes all your timestamps. Anyone can open it to jump straight to your highlights — no app download, no account required.",
+  },
+];
 
 const FAQ = [
   {
@@ -65,6 +84,8 @@ const JSON_LD = {
 };
 
 export default function Home() {
+  const [openItem, setOpenItem] = useState<string>("your-video");
+
   return (
     <div className="lp-body">
       <script
@@ -127,50 +148,28 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Sport pills */}
-        <div className="lp-sport-pills">
-          <span>⚽ Soccer</span>
-          <span>🏀 Basketball</span>
-          <span>🏈 Football</span>
-          <span>🥍 Lacrosse</span>
-          <span>🏐 Volleyball</span>
-          <span>+ More</span>
-        </div>
-
         {/* How it works */}
         <section className="lp-how" id="how-it-works">
           <h2 className="lp-how-h2">How it works</h2>
-          <div className="lp-how-steps">
-            {[
-              {
-                step: "1",
-                title: "Open your game footage",
-                body: "Drop any MP4, MOV, or MKV file — or paste a YouTube link to game footage shared by a coach or parent. Nothing leaves your device.",
-              },
-              {
-                step: "2",
-                title: "Mark your highlights while you watch",
-                body: "Press H (or tap Highlight on mobile) while the video plays to instantly drop a marker. Each marker creates a 10-second clip centered on that play.",
-              },
-              {
-                step: "3",
-                title: "Trim and rename each clip",
-                body: "Drag the handles on the timeline to fine-tune each clip. Give each one a name — 'Goal', 'Save', 'Assist' — to keep your reel organized.",
-              },
-              {
-                step: "4",
-                title: "Export or share in one click",
-                body: "Export all clips as individual files, or merge into a single highlight reel. For YouTube footage, copy a shareable link that opens your highlights on any device.",
-              },
-            ].map((s) => (
-              <div key={s.step} className="lp-how-step">
-                <span className="lp-how-num">{s.step}</span>
-                <div>
-                  <h3 className="lp-how-title">{s.title}</h3>
-                  <p className="lp-how-body">{s.body}</p>
+          <div className="lp-accordion">
+            {HOW_ITEMS.map((item) => {
+              const open = openItem === item.id;
+              return (
+                <div key={item.id} className={`lp-accordion-item${open ? " open" : ""}`}>
+                  <button
+                    className="lp-accordion-trigger"
+                    onClick={() => setOpenItem(open ? "" : item.id)}
+                    aria-expanded={open}
+                  >
+                    <span>{item.title}</span>
+                    <svg className="lp-accordion-chevron" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                      <path d="M5 7.5l5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </button>
+                  {open && <p className="lp-accordion-body">{item.body}</p>}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
