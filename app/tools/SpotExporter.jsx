@@ -3,6 +3,64 @@ import { createPortal } from 'react-dom'
 import { getFFmpeg, fetchFile } from './ffmpeg'
 import { getFingerprint } from './fingerprint'
 
+function PaywallModal({ onClose, paywallEmail, setPaywallEmail, paywallEmailLoading, paywallEmailSent, paywallEmailError, onRequestKey, paywallKey, setPaywallKey, paywallKeyError, setPaywallKeyError, paywallKeyLoading, onActivateKey }) {
+  return createPortal(
+    <div className="cs-paywall-overlay" onClick={onClose}>
+      <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
+        <button className="cs-paywall-close" onClick={onClose}>✕</button>
+        <div className="cs-paywall-lock">◆</div>
+        <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
+        <p className="cs-paywall-desc">You've used your 5 free highlights. Enter your email and we'll send you a free Pro key.</p>
+        {paywallEmailSent ? (
+          <p style={{ color: '#16a34a', fontWeight: 600, fontSize: 14, margin: '0 0 16px' }}>✓ Check your email for your key!</p>
+        ) : (
+          <>
+            <div className="cs-paywall-key-row" style={{ marginBottom: 8 }}>
+              <input
+                className="cs-paywall-key-input"
+                type="email"
+                placeholder="your@email.com"
+                value={paywallEmail}
+                onChange={e => setPaywallEmail(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') onRequestKey(paywallEmail) }}
+                autoFocus
+              />
+              <button
+                className="cs-paywall-pay-btn"
+                style={{ width: 'auto', padding: '10px 16px', whiteSpace: 'nowrap' }}
+                onClick={() => onRequestKey(paywallEmail)}
+                disabled={paywallEmailLoading || !paywallEmail.includes('@')}
+              >
+                {paywallEmailLoading ? '...' : 'Get key'}
+              </button>
+            </div>
+            {paywallEmailError && <p className="cs-paywall-key-error">{paywallEmailError}</p>}
+          </>
+        )}
+        <div className="cs-paywall-divider"><span>Already have a key?</span></div>
+        <div className="cs-paywall-key-row">
+          <input
+            className="cs-paywall-key-input"
+            placeholder="Enter license key..."
+            value={paywallKey}
+            onChange={e => { setPaywallKey(e.target.value); setPaywallKeyError('') }}
+            onKeyDown={e => { if (e.key === 'Enter') onActivateKey(paywallKey) }}
+          />
+          <button
+            className="cs-paywall-key-btn"
+            onClick={() => onActivateKey(paywallKey)}
+            disabled={paywallKeyLoading || !paywallKey.trim()}
+          >
+            {paywallKeyLoading ? '...' : 'Unlock'}
+          </button>
+        </div>
+        {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
+      </div>
+    </div>,
+    document.body
+  )
+}
+
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window === 'undefined') return false
@@ -323,6 +381,10 @@ export default function SpotExporter() {
   const [paywallKey, setPaywallKey] = useState('')
   const [paywallKeyError, setPaywallKeyError] = useState('')
   const [paywallKeyLoading, setPaywallKeyLoading] = useState(false)
+  const [paywallEmail, setPaywallEmail] = useState('')
+  const [paywallEmailLoading, setPaywallEmailLoading] = useState(false)
+  const [paywallEmailSent, setPaywallEmailSent] = useState(false)
+  const [paywallEmailError, setPaywallEmailError] = useState('')
 
   // Flash feedback when H is pressed
   const [highlightFlash, setHighlightFlash] = useState(false)
@@ -372,6 +434,26 @@ export default function SpotExporter() {
           : 'Invalid key. Check your email and try again.'
       )
     }
+  }
+
+  async function requestKey(email) {
+    setPaywallEmailLoading(true)
+    setPaywallEmailError('')
+    try {
+      const res = await fetch('/api/request-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      if (res.ok) {
+        setPaywallEmailSent(true)
+      } else {
+        setPaywallEmailError('Something went wrong. Try again.')
+      }
+    } catch {
+      setPaywallEmailError('Something went wrong. Try again.')
+    }
+    setPaywallEmailLoading(false)
   }
 
   function dropHighlight(atTime) {
@@ -702,45 +784,15 @@ export default function SpotExporter() {
   if (isMobile) {
     return (
       <>
-        {showPaywall && createPortal(
-          <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
-            <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
-              <button className="cs-paywall-close" onClick={() => setShowPaywall(false)}>✕</button>
-              <div className="cs-paywall-lock">◆</div>
-              <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
-              <p className="cs-paywall-desc">You've used your 5 free highlights. Upgrade to Pro for unlimited highlights on any video.</p>
-              <button
-                className="cs-paywall-pay-btn"
-                onClick={async () => {
-                  const res = await fetch('/api/checkout', { method: 'POST' })
-                  const { url } = await res.json()
-                  window.location.href = url
-                }}
-              >
-                Unlock Pro — $4.99
-              </button>
-              <div className="cs-paywall-divider"><span>Already have a key?</span></div>
-              <div className="cs-paywall-key-row">
-                <input
-                  className="cs-paywall-key-input"
-                  placeholder="Enter license key..."
-                  value={paywallKey}
-                  onChange={e => { setPaywallKey(e.target.value); setPaywallKeyError('') }}
-                  onKeyDown={e => { if (e.key === 'Enter') activateKey(paywallKey) }}
-                />
-                <button
-                  className="cs-paywall-key-btn"
-                  onClick={() => activateKey(paywallKey)}
-                  disabled={paywallKeyLoading || !paywallKey.trim()}
-                >
-                  {paywallKeyLoading ? '...' : 'Unlock'}
-                </button>
-              </div>
-              {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
-            </div>
-          </div>,
-          document.body
-        )}
+        {showPaywall && <PaywallModal
+          onClose={() => setShowPaywall(false)}
+          paywallEmail={paywallEmail} setPaywallEmail={setPaywallEmail}
+          paywallEmailLoading={paywallEmailLoading} paywallEmailSent={paywallEmailSent}
+          paywallEmailError={paywallEmailError} onRequestKey={requestKey}
+          paywallKey={paywallKey} setPaywallKey={setPaywallKey}
+          paywallKeyError={paywallKeyError} setPaywallKeyError={setPaywallKeyError}
+          paywallKeyLoading={paywallKeyLoading} onActivateKey={activateKey}
+        />}
         <div className="se-mobile">
         <div className="se-mobile-video">
           <video
@@ -913,45 +965,15 @@ export default function SpotExporter() {
   return (
     <div className={`spot-exporter${maximized ? ' maximized' : ''}`}>
 
-      {showPaywall && createPortal(
-        <div className="cs-paywall-overlay" onClick={() => setShowPaywall(false)}>
-          <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
-            <button className="cs-paywall-close" onClick={() => setShowPaywall(false)}>✕</button>
-            <div className="cs-paywall-lock">◆</div>
-            <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
-            <p className="cs-paywall-desc">You've used your 5 free highlights. Upgrade to Pro for unlimited highlights on any video.</p>
-            <button
-              className="cs-paywall-pay-btn"
-              onClick={async () => {
-                const res = await fetch('/api/checkout', { method: 'POST' })
-                const { url } = await res.json()
-                window.location.href = url
-              }}
-            >
-              Unlock Pro — $4.99
-            </button>
-            <div className="cs-paywall-divider"><span>Already have a key?</span></div>
-            <div className="cs-paywall-key-row">
-              <input
-                className="cs-paywall-key-input"
-                placeholder="Enter license key..."
-                value={paywallKey}
-                onChange={e => { setPaywallKey(e.target.value); setPaywallKeyError('') }}
-                onKeyDown={e => { if (e.key === 'Enter') activateKey(paywallKey) }}
-              />
-              <button
-                className="cs-paywall-key-btn"
-                onClick={() => activateKey(paywallKey)}
-                disabled={paywallKeyLoading || !paywallKey.trim()}
-              >
-                {paywallKeyLoading ? '...' : 'Unlock'}
-              </button>
-            </div>
-            {paywallKeyError && <p className="cs-paywall-key-error">{paywallKeyError}</p>}
-          </div>
-        </div>,
-        document.body
-      )}
+      {showPaywall && <PaywallModal
+        onClose={() => setShowPaywall(false)}
+        paywallEmail={paywallEmail} setPaywallEmail={setPaywallEmail}
+        paywallEmailLoading={paywallEmailLoading} paywallEmailSent={paywallEmailSent}
+        paywallEmailError={paywallEmailError} onRequestKey={requestKey}
+        paywallKey={paywallKey} setPaywallKey={setPaywallKey}
+        paywallKeyError={paywallKeyError} setPaywallKeyError={setPaywallKeyError}
+        paywallKeyLoading={paywallKeyLoading} onActivateKey={activateKey}
+      />}
 
       {/* ── Left: video + controls ── */}
       <div className="se-main">
