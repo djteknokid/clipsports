@@ -182,6 +182,28 @@ header p {
   color: var(--muted);
 }
 
+.lp-hero-bullets {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lp-hero-bullets li {
+  font-size: 15px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lp-hero-bullets li::before {
+  content: "✓";
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 13px;
+}
+
 /* Tools grid */
 .lp-tools-grid {
   display: grid;

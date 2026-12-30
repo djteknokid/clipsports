@@ -109,12 +109,14 @@ export default function Home() {
         <section className="lp-hero">
           <div className="lp-hero-badge">⚡ 100% IN-BROWSER · INSTANT EXPORT</div>
           <h1 className="lp-hero-h1">
-            Free Sports Video Tools.<br />
-            <span className="lp-blue">No Uploads. No Account.</span>
+            Clip Highlight Reels From<br />
+            <span className="lp-blue">Your Video or YouTube Link</span>
           </h1>
-          <p className="lp-hero-desc">
-            Clip youth sports highlights and create highlight reels right in your browser — works with your own videos <strong>and YouTube links</strong>. For soccer, basketball, football, lacrosse, and more.
-          </p>
+          <ul className="lp-hero-bullets">
+            <li>No account required</li>
+            <li>No upload required</li>
+            <li>4 free highlights — no card needed</li>
+          </ul>
         </section>
 
         {/* Tools */}
