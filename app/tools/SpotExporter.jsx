@@ -429,7 +429,7 @@ export default function SpotExporter() {
 
   function dropHighlight(atTime) {
     if (!duration) return
-    if (!isPro && clips.length >= 5) { setShowPaywall(true); return }
+    if (!isPro && clips.length >= 4) { setShowPaywall(true); return }
     const start = Math.max(0, atTime - HIGHLIGHT_PAD)
     const end = Math.min(duration, atTime + HIGHLIGHT_PAD)
     if (end - start < 0.5) return

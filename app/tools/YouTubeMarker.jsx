@@ -400,7 +400,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   // If the link already has more than 5 clips, block editing immediately for non-pro
   useEffect(() => {
-    if (initialClipCount > 5) { setPaywallReason('link_limit'); setShowPaywall(true) }
+    if (initialClipCount > 4) { setPaywallReason('link_limit'); setShowPaywall(true) }
   }, [])
 
   async function activateKey(key) {
@@ -544,7 +544,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   const dropHighlight = useCallback(() => {
     if (!playerReady) return
-    if (!isPro && (initialClipCount > 5 || (clips.length - initialClipCount) >= 5)) { setPaywallReason(initialClipCount > 5 ? 'link_limit' : ''); setShowPaywall(true); return }
+    if (!isPro && (initialClipCount > 4 || (clips.length - initialClipCount) >= 4)) { setPaywallReason(initialClipCount > 4 ? 'link_limit' : ''); setShowPaywall(true); return }
     const t = playerRef.current && typeof playerRef.current.getCurrentTime === 'function'
       ? playerRef.current.getCurrentTime()
       : currentTime
