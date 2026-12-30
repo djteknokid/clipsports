@@ -9,7 +9,7 @@ declare const gtag: (...args: unknown[]) => void;
 const FAQ = [
   {
     q: "Is ClipSports free?",
-    a: "The YouTube Marker and Video Merger are free. Clip Highlights (file-based) gives you 4 free highlights per session — after that, Pro is $4.99 one-time.",
+    a: "Yes — 4 free highlights per session, no card needed. Pro is $4.99 one-time for unlimited highlights.",
   },
   {
     q: "Does my video get uploaded to a server?",
@@ -54,15 +54,6 @@ const JSON_LD = {
       "description": "Free browser-based sports video clipper. Mark highlights while watching game footage and export them all at once. No upload required.",
     },
     {
-      "@type": "WebApplication",
-      "name": "ClipSports Video Merger",
-      "url": "https://clipsports.app/merge",
-      "applicationCategory": "MultimediaApplication",
-      "operatingSystem": "Any",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "description": "Free browser-based sports video merger. Combine multiple clips into one highlight reel. No upload required.",
-    },
-    {
       "@type": "FAQPage",
       "mainEntity": FAQ.map((f) => ({
         "@type": "Question",
@@ -92,7 +83,7 @@ export default function Home() {
         <nav className="lp-nav">
           <a href="#how-it-works" className="lp-nav-link">How it works</a>
           <a href="#tools" className="lp-nav-link">Features</a>
-          <a href="#faq" className="lp-nav-link">Pricing (Always Free)</a>
+          <a href="#faq" className="lp-nav-link">FAQ</a>
         </nav>
         <Link
           href="/clip"
@@ -133,8 +124,7 @@ export default function Home() {
         </section>
 
         {/* Tools */}
-        <section className="lp-tools-grid" id="tools">
-          {/* Clip Highlights */}
+        <section className="lp-tools-single" id="tools">
           <article className="lp-tool-card featured">
             <div className="lp-tool-icon">
               <svg viewBox="0 0 24 24" fill="none">
@@ -154,25 +144,6 @@ export default function Home() {
               onClick={() => { if (typeof gtag !== "undefined") gtag("event", "tool_cta_clicked", { tool_id: "clip" }); }}
             >
               Clip Highlights Now <span>→</span>
-            </Link>
-          </article>
-
-          {/* Video Merger */}
-          <article className="lp-tool-card">
-            <div className="lp-tool-icon">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-            <h2 className="lp-tool-name">Video Merger</h2>
-            <p className="lp-tool-headline">Combine your favorite plays into one epic highlight reel.</p>
-            <p className="lp-tool-desc">Drag in multiple clips and merge them into a single highlight video. Export in one click — no editing software needed.</p>
-            <Link
-              href="/merge"
-              className="lp-btn lp-tool-btn lp-btn-outline"
-              onClick={() => { if (typeof gtag !== "undefined") gtag("event", "tool_cta_clicked", { tool_id: "merge" }); }}
-            >
-              Merge Videos <span>→</span>
             </Link>
           </article>
         </section>

@@ -233,6 +233,10 @@ header p {
   align-items: stretch;
   margin-top: 48px;
 }
+.lp-tools-single {
+  margin-top: 48px;
+  max-width: 560px;
+}
 .lp-tool-card {
   display: flex;
   flex-direction: column;
