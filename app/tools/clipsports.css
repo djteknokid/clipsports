@@ -385,7 +385,7 @@ header p {
   .lp-header { min-height: 52px; }
   .lp-nav { display: none; }
   .lp-hero { padding: 20px 0 16px; grid-template-columns: 1fr; gap: 24px; }
-  .lp-hero-right { order: -1; }
+  .lp-hero-right { order: 1; }
   .lp-hero-desc { font-size: 15px; }
   .lp-tools-grid { grid-template-columns: 1fr; }
   .lp-tool-card.featured { order: -1; }
