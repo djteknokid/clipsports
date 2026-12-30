@@ -108,29 +108,29 @@ export default function Home() {
 
         {/* Hero */}
         <section className="lp-hero">
-          <div className="lp-hero-badge">⚡ 100% IN-BROWSER · INSTANT EXPORT</div>
-          <h1 className="lp-hero-h1">
-            Clip Highlight Reels From<br />
-            <span className="lp-blue">Your Video or YouTube Link</span>
-          </h1>
-          <ul className="lp-hero-bullets">
-            <li>No account required</li>
-            <li>No upload required</li>
-            <li>4 free highlights — no card needed</li>
-          </ul>
+          <div className="lp-hero-left">
+            <div className="lp-hero-badge">⚡ 100% IN-BROWSER · INSTANT EXPORT</div>
+            <h1 className="lp-hero-h1">
+              Clip Highlight Reels From<br />
+              <span className="lp-blue">Your Video or YouTube Link</span>
+            </h1>
+            <ul className="lp-hero-bullets">
+              <li>No account required</li>
+              <li>No upload required</li>
+              <li>4 free highlights — no card needed</li>
+            </ul>
+          </div>
+          <div className="lp-hero-right">
+            <Image
+              src="/hero-screenshot.png"
+              alt="ClipSports app showing YouTube game footage with highlight markers on the timeline"
+              width={848}
+              height={672}
+              priority
+              className="lp-hero-img"
+            />
+          </div>
         </section>
-
-        {/* Hero screenshot */}
-        <div className="lp-hero-img-wrap">
-          <Image
-            src="/hero-screenshot.png"
-            alt="ClipSports app showing YouTube game footage with highlight markers on the timeline"
-            width={848}
-            height={672}
-            priority
-            className="lp-hero-img"
-          />
-        </div>
 
         {/* Tools */}
         <section className="lp-tools-grid" id="tools">
