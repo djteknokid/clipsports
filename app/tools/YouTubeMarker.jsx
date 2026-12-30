@@ -357,6 +357,7 @@ function TimelineTrack({
 
 /** @param {{ initialVideoId?: string | null, initialClips?: Array<{id: number, start: number, end: number, name: string}> }} props */
 export default function YouTubeMarker({ initialVideoId = null, initialClips = [] }) {
+  const initialClipCount = initialClips.length
   const [url, setUrl] = useState('')
   const [videoId, setVideoId] = useState(initialVideoId)
   const [urlError, setUrlError] = useState('')
@@ -563,7 +564,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   const dropHighlight = useCallback(() => {
     if (!playerReady) return
-    if (!isPro && clips.length >= 5) { setShowPaywall(true); return }
+    if (!isPro && (clips.length - initialClipCount) >= 5) { setShowPaywall(true); return }
     const t = playerRef.current && typeof playerRef.current.getCurrentTime === 'function'
       ? playerRef.current.getCurrentTime()
       : currentTime
