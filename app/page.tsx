@@ -75,10 +75,7 @@ export default function Home() {
       {/* Header */}
       <header className="lp-header lp-container">
         <Link href="/" className="lp-logo">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-            <path d="M7 5L26 16L7 27Z" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
-          </svg>
-          <span>ClipSports</span>
+          <Image src="/logo.png" alt="ClipSports" width={160} height={40} priority style={{ height: 32, width: "auto" }} />
         </Link>
         <nav className="lp-nav">
           <a href="#how-it-works" className="lp-nav-link">How it works</a>
