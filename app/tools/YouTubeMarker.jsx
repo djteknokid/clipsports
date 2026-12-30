@@ -2,10 +2,10 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { getFingerprint } from './fingerprint'
 
-function PaywallModal({ onClose, reason, paywallEmail, setPaywallEmail, paywallEmailLoading, paywallEmailSent, paywallEmailError, onRequestKey, paywallKey, setPaywallKey, paywallKeyError, setPaywallKeyError, paywallKeyLoading, onActivateKey }) {
+function PaywallModal({ onClose, reason, checkoutLoading, onCheckout, paywallKey, setPaywallKey, paywallKeyError, setPaywallKeyError, paywallKeyLoading, onActivateKey }) {
   const desc = reason === 'link_limit'
     ? 'This link has more than 5 highlights. Upgrade to Pro to edit it.'
-    : "You've used your 5 free highlights. Enter your email and we'll send you a free Pro key."
+    : "You've used your 5 free highlights. Upgrade to Pro for unlimited highlights."
   return createPortal(
     <div className="cs-paywall-overlay" onClick={onClose}>
       <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
@@ -13,32 +13,14 @@ function PaywallModal({ onClose, reason, paywallEmail, setPaywallEmail, paywallE
         <div className="cs-paywall-lock">◆</div>
         <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
         <p className="cs-paywall-desc">{desc}</p>
-        {paywallEmailSent ? (
-          <p style={{ color: '#16a34a', fontWeight: 600, fontSize: 14, margin: '0 0 16px' }}>✓ Check your email for your key!</p>
-        ) : (
-          <>
-            <div className="cs-paywall-key-row" style={{ marginBottom: 8 }}>
-              <input
-                className="cs-paywall-key-input"
-                type="email"
-                placeholder="your@email.com"
-                value={paywallEmail}
-                onChange={e => { setPaywallEmail(e.target.value); }}
-                onKeyDown={e => { if (e.key === 'Enter') onRequestKey(paywallEmail) }}
-                autoFocus
-              />
-              <button
-                className="cs-paywall-pay-btn"
-                style={{ width: 'auto', padding: '10px 16px', whiteSpace: 'nowrap' }}
-                onClick={() => onRequestKey(paywallEmail)}
-                disabled={paywallEmailLoading || !paywallEmail.includes('@')}
-              >
-                {paywallEmailLoading ? '...' : 'Get key'}
-              </button>
-            </div>
-            {paywallEmailError && <p className="cs-paywall-key-error">{paywallEmailError}</p>}
-          </>
-        )}
+        <button
+          className="cs-paywall-pay-btn"
+          onClick={onCheckout}
+          disabled={checkoutLoading}
+          style={{ width: '100%', marginBottom: 16 }}
+        >
+          {checkoutLoading ? '...' : 'Upgrade to Pro — $4.99'}
+        </button>
         <div className="cs-paywall-divider"><span>Already have a key?</span></div>
         <div className="cs-paywall-key-row">
           <input
@@ -384,10 +366,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
   const [paywallKey, setPaywallKey] = useState('')
   const [paywallKeyError, setPaywallKeyError] = useState('')
   const [paywallKeyLoading, setPaywallKeyLoading] = useState(false)
-  const [paywallEmail, setPaywallEmail] = useState('')
-  const [paywallEmailLoading, setPaywallEmailLoading] = useState(false)
-  const [paywallEmailSent, setPaywallEmailSent] = useState(false)
-  const [paywallEmailError, setPaywallEmailError] = useState('')
+  const [checkoutLoading, setCheckoutLoading] = useState(false)
   const isMobile = useIsMobile()
 
   const playerRef = useRef(null)
@@ -448,24 +427,16 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     }
   }
 
-  async function requestKey(email) {
-    setPaywallEmailLoading(true)
-    setPaywallEmailError('')
+  async function startCheckout() {
+    setCheckoutLoading(true)
     try {
-      const res = await fetch('/api/request-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      })
-      if (res.ok) {
-        setPaywallEmailSent(true)
-      } else {
-        setPaywallEmailError('Something went wrong. Try again.')
-      }
+      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
+      const data = await res.json()
+      if (data.url) window.location.href = data.url
     } catch {
-      setPaywallEmailError('Something went wrong. Try again.')
+      // silent — user stays on page
     }
-    setPaywallEmailLoading(false)
+    setCheckoutLoading(false)
   }
 
   // Init player when videoId changes
@@ -701,9 +672,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
         {showPaywall && <PaywallModal
           reason={paywallReason}
           onClose={() => setShowPaywall(false)}
-          paywallEmail={paywallEmail} setPaywallEmail={setPaywallEmail}
-          paywallEmailLoading={paywallEmailLoading} paywallEmailSent={paywallEmailSent}
-          paywallEmailError={paywallEmailError} onRequestKey={requestKey}
+          checkoutLoading={checkoutLoading} onCheckout={startCheckout}
           paywallKey={paywallKey} setPaywallKey={setPaywallKey}
           paywallKeyError={paywallKeyError} setPaywallKeyError={setPaywallKeyError}
           paywallKeyLoading={paywallKeyLoading} onActivateKey={activateKey}
@@ -878,9 +847,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
       {showPaywall && <PaywallModal
         reason={paywallReason}
         onClose={() => setShowPaywall(false)}
-        paywallEmail={paywallEmail} setPaywallEmail={setPaywallEmail}
-        paywallEmailLoading={paywallEmailLoading} paywallEmailSent={paywallEmailSent}
-        paywallEmailError={paywallEmailError} onRequestKey={requestKey}
+        checkoutLoading={checkoutLoading} onCheckout={startCheckout}
         paywallKey={paywallKey} setPaywallKey={setPaywallKey}
         paywallKeyError={paywallKeyError} setPaywallKeyError={setPaywallKeyError}
         paywallKeyLoading={paywallKeyLoading} onActivateKey={activateKey}

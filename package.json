@@ -18,7 +18,8 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "resend": "^6.51.2"
+    "resend": "^6.51.2",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
