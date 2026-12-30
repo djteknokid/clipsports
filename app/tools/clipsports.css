@@ -204,12 +204,28 @@ header p {
   font-size: 13px;
 }
 
+/* Hero screenshot */
+.lp-hero-img-wrap {
+  margin: 32px 0 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.10);
+  line-height: 0;
+}
+.lp-hero-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
 /* Tools grid */
 .lp-tools-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   align-items: stretch;
+  margin-top: 48px;
 }
 .lp-tool-card {
   display: flex;

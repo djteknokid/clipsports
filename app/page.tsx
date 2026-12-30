@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import "./tools/clipsports.css";
 
@@ -118,6 +119,18 @@ export default function Home() {
             <li>4 free highlights — no card needed</li>
           </ul>
         </section>
+
+        {/* Hero screenshot */}
+        <div className="lp-hero-img-wrap">
+          <Image
+            src="/hero-screenshot.png"
+            alt="ClipSports app showing YouTube game footage with highlight markers on the timeline"
+            width={848}
+            height={672}
+            priority
+            className="lp-hero-img"
+          />
+        </div>
 
         {/* Tools */}
         <section className="lp-tools-grid" id="tools">
