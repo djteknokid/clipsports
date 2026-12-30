@@ -2,14 +2,17 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { getFingerprint } from './fingerprint'
 
-function PaywallModal({ onClose, paywallEmail, setPaywallEmail, paywallEmailLoading, paywallEmailSent, paywallEmailError, onRequestKey, paywallKey, setPaywallKey, paywallKeyError, setPaywallKeyError, paywallKeyLoading, onActivateKey }) {
+function PaywallModal({ onClose, reason, paywallEmail, setPaywallEmail, paywallEmailLoading, paywallEmailSent, paywallEmailError, onRequestKey, paywallKey, setPaywallKey, paywallKeyError, setPaywallKeyError, paywallKeyLoading, onActivateKey }) {
+  const desc = reason === 'link_limit'
+    ? 'This link has more than 5 highlights. Upgrade to Pro to edit it.'
+    : "You've used your 5 free highlights. Enter your email and we'll send you a free Pro key."
   return createPortal(
     <div className="cs-paywall-overlay" onClick={onClose}>
       <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
         <button className="cs-paywall-close" onClick={onClose}>✕</button>
         <div className="cs-paywall-lock">◆</div>
         <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
-        <p className="cs-paywall-desc">You've used your 5 free highlights. Enter your email and we'll send you a free Pro key.</p>
+        <p className="cs-paywall-desc">{desc}</p>
         {paywallEmailSent ? (
           <p style={{ color: '#16a34a', fontWeight: 600, fontSize: 14, margin: '0 0 16px' }}>✓ Check your email for your key!</p>
         ) : (
@@ -377,6 +380,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
   const [winEnd, setWinEnd] = useState(0)
   const [isPro, setIsPro] = useState(false)
   const [showPaywall, setShowPaywall] = useState(false)
+  const [paywallReason, setPaywallReason] = useState('')
   const [paywallKey, setPaywallKey] = useState('')
   const [paywallKeyError, setPaywallKeyError] = useState('')
   const [paywallKeyLoading, setPaywallKeyLoading] = useState(false)
@@ -413,6 +417,11 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
         body: JSON.stringify({ key, fingerprint }),
       }).then(r => r.json()).then(d => { if (d.valid) setIsPro(true) }).catch(() => {})
     })
+  }, [])
+
+  // If the link already has more than 5 clips, block editing immediately for non-pro
+  useEffect(() => {
+    if (initialClipCount > 5) { setPaywallReason('link_limit'); setShowPaywall(true) }
   }, [])
 
   async function activateKey(key) {
@@ -564,7 +573,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
   const dropHighlight = useCallback(() => {
     if (!playerReady) return
-    if (!isPro && (clips.length - initialClipCount) >= 5) { setShowPaywall(true); return }
+    if (!isPro && (initialClipCount > 5 || (clips.length - initialClipCount) >= 5)) { setPaywallReason(initialClipCount > 5 ? 'link_limit' : ''); setShowPaywall(true); return }
     const t = playerRef.current && typeof playerRef.current.getCurrentTime === 'function'
       ? playerRef.current.getCurrentTime()
       : currentTime
@@ -690,6 +699,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     return (
       <>
         {showPaywall && <PaywallModal
+          reason={paywallReason}
           onClose={() => setShowPaywall(false)}
           paywallEmail={paywallEmail} setPaywallEmail={setPaywallEmail}
           paywallEmailLoading={paywallEmailLoading} paywallEmailSent={paywallEmailSent}
@@ -698,6 +708,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
           paywallKeyError={paywallKeyError} setPaywallKeyError={setPaywallKeyError}
           paywallKeyLoading={paywallKeyLoading} onActivateKey={activateKey}
         />}
+
         <div className="se-mobile" style={{ paddingBottom: 72 }}>
         <div className="se-mobile-video">
           <div id={playerIdRef.current} style={{ width: '100%', height: '100%' }} />
@@ -865,6 +876,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
 
       {/* Paywall modal */}
       {showPaywall && <PaywallModal
+        reason={paywallReason}
         onClose={() => setShowPaywall(false)}
         paywallEmail={paywallEmail} setPaywallEmail={setPaywallEmail}
         paywallEmailLoading={paywallEmailLoading} paywallEmailSent={paywallEmailSent}
