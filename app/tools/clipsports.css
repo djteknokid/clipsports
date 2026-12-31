@@ -1942,6 +1942,30 @@ header p {
 
 .cs-paywall-desc { font-size: 14px; color: var(--muted); margin: 0 0 20px; line-height: 1.5; }
 
+.cs-paywall-plan-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.cs-paywall-plan-btn {
+  padding: 12px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+  transition: border-color 0.15s, background 0.15s;
+  font-family: inherit;
+}
+.cs-paywall-plan-btn span { font-size: 13px; font-weight: 500; color: var(--muted); }
+.cs-paywall-plan-btn em { font-style: normal; color: #16a34a; font-size: 11px; }
+.cs-paywall-plan-btn.active { border-color: var(--blue); background: #f0f6ff; color: var(--blue); }
+.cs-paywall-plan-btn.active span { color: var(--blue); }
+
 .cs-paywall-pay-btn {
   width: 100%; padding: 14px; background: var(--blue); color: #fff; border: none;
   border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 20px;

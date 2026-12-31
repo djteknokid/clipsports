@@ -4,20 +4,35 @@ import { getFFmpeg, fetchFile } from './ffmpeg'
 import { getFingerprint } from './fingerprint'
 
 function PaywallModal({ onClose, checkoutLoading, onCheckout, paywallKey, setPaywallKey, paywallKeyError, setPaywallKeyError, paywallKeyLoading, onActivateKey }) {
+  const [plan, setPlan] = useState('monthly')
   return createPortal(
     <div className="cs-paywall-overlay" onClick={onClose}>
       <div className="cs-paywall-modal" onClick={e => e.stopPropagation()}>
         <button className="cs-paywall-close" onClick={onClose}>✕</button>
         <div className="cs-paywall-lock">◆</div>
         <h2 className="cs-paywall-title">Unlock unlimited highlights</h2>
-        <p className="cs-paywall-desc">You've used your 5 free highlights. Upgrade to Pro for unlimited highlights.</p>
+        <p className="cs-paywall-desc">You've used your 4 free highlights. Upgrade to Pro for unlimited highlights.</p>
+        <div className="cs-paywall-plan-toggle">
+          <button
+            className={`cs-paywall-plan-btn${plan === 'monthly' ? ' active' : ''}`}
+            onClick={() => setPlan('monthly')}
+          >
+            Monthly<br /><span>$2.89 / mo</span>
+          </button>
+          <button
+            className={`cs-paywall-plan-btn${plan === 'yearly' ? ' active' : ''}`}
+            onClick={() => setPlan('yearly')}
+          >
+            Yearly<br /><span>$20 / yr <em>save 42%</em></span>
+          </button>
+        </div>
         <button
           className="cs-paywall-pay-btn"
-          onClick={onCheckout}
+          onClick={() => onCheckout(plan)}
           disabled={checkoutLoading}
           style={{ width: '100%', marginBottom: 16 }}
         >
-          {checkoutLoading ? '...' : 'Upgrade to Pro — $4.99'}
+          {checkoutLoading ? '...' : `Upgrade to Pro — ${plan === 'yearly' ? '$20/yr' : '$2.89/mo'}`}
         </button>
         <div className="cs-paywall-divider"><span>Already have a key?</span></div>
         <div className="cs-paywall-key-row">
@@ -415,10 +430,10 @@ export default function SpotExporter() {
     }
   }
 
-  async function startCheckout() {
+  async function startCheckout(plan = 'monthly') {
     setCheckoutLoading(true)
     try {
-      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
+      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }) })
       const data = await res.json()
       if (data.url) window.location.href = data.url
     } catch {
