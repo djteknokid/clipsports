@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { getFingerprint } from "../tools/fingerprint";
 import "../tools/clipsports.css";
 
 export default function UnlockClient() {
   const params = useSearchParams();
+  const router = useRouter();
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [errorMsg, setErrorMsg] = useState("");
+  const [countdown, setCountdown] = useState(5);
 
   useEffect(() => {
     const key = params.get("key");
@@ -23,6 +25,13 @@ export default function UnlockClient() {
       setErrorMsg("No license key found in link.");
     }
   }, []);
+
+  useEffect(() => {
+    if (status !== "success") return;
+    if (countdown === 0) { router.push("/clip"); return; }
+    const t = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [status, countdown, router]);
 
   async function resolveSession(sessionId: string) {
     const res = await fetch("/api/session-key", {
@@ -54,7 +63,7 @@ export default function UnlockClient() {
       setStatus("error");
       setErrorMsg(
         data.reason === "machine_limit"
-          ? "This key has reached its device limit. Email support@clipsports.app to reset."
+          ? "This key has reached its 3-device limit. Email hello@clipsports.app to reset."
           : "Invalid license key. Check your email and try again."
       );
     }
@@ -73,12 +82,12 @@ export default function UnlockClient() {
           <>
             <p style={{ fontSize: 40, margin: "0 0 12px" }}>✓</p>
             <p style={{ fontSize: 22, fontWeight: 700, margin: "0 0 8px" }}>ClipSports Pro activated!</p>
-            <p style={{ color: "#626976", margin: "0 0 24px" }}>You can close this tab and go back to your work.</p>
+            <p style={{ color: "#626976", margin: "0 0 24px" }}>Taking you back in {countdown}s...</p>
             <button
-              onClick={() => window.close()}
+              onClick={() => router.push("/clip")}
               style={{ padding: "12px 28px", background: "#0866ff", color: "#fff", border: "none", borderRadius: 10, cursor: "pointer", fontWeight: 600, fontSize: 15 }}
             >
-              Close tab
+              Go back now →
             </button>
           </>
         )}
@@ -86,6 +95,12 @@ export default function UnlockClient() {
           <>
             <p style={{ fontSize: 20, fontWeight: 700, color: "#b91c1c" }}>Activation failed</p>
             <p style={{ color: "#626976" }}>{errorMsg}</p>
+            <button
+              onClick={() => router.push("/clip")}
+              style={{ marginTop: 16, padding: "12px 28px", background: "#0866ff", color: "#fff", border: "none", borderRadius: 10, cursor: "pointer", fontWeight: 600, fontSize: 15 }}
+            >
+              Back to ClipSports
+            </button>
           </>
         )}
       </div>

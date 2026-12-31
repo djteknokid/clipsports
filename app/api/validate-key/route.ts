@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
-const MAX_MACHINES = 6;
+const MAX_MACHINES = 3;
 
 export async function POST(req: NextRequest) {
   const { key, fingerprint } = await req.json();

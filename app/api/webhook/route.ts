@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
         <p>Your license key:</p>
         <h2 style="font-family:monospace;letter-spacing:3px;font-size:22px">${key}</h2>
         <p><a href="${process.env.NEXT_PUBLIC_BASE_URL}/unlock?key=${key}">Tap here to activate on this device</a></p>
-        <p style="color:#666;font-size:13px">Save this email — you'll need this key on new devices. Max 6 devices per key.</p>
+        <p style="color:#666;font-size:13px">Save this email — you'll need this key on new devices. Max 3 devices per key.</p>
       `,
     });
   }
