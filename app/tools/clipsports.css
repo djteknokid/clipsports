@@ -778,6 +778,18 @@ header p {
   white-space: nowrap;
 }
 
+.cs-pro-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--blue);
+  background: #e8f0ff;
+  border-radius: 6px;
+  padding: 2px 8px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .spot-exporter.maximized {
   position: fixed;
   inset: 0;

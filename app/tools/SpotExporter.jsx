@@ -977,6 +977,7 @@ export default function SpotExporter() {
           {/* Header row */}
           <div className="transport">
             <span className="player-filename">{fileName}</span>
+            {isPro && <span className="cs-pro-badge">◆ Pro</span>}
             <div className="transport-spacer" />
             <button className="btn-ghost btn-sm" onClick={() => setMaximized(v => !v)} title={maximized ? 'Exit fullscreen' : 'Maximize'}>
               {maximized ? '⊡' : '⛶'}

@@ -697,6 +697,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
         <div className="se-mobile-controls">
           <div className="se-mobile-top">
             <span className="player-filename">YouTube · {videoId}</span>
+            {isPro && <span className="cs-pro-badge">◆ Pro</span>}
             <button className="btn-ghost btn-sm" onClick={() => { setVideoId(null); setUrl(''); setClips([]) }}>Change</button>
           </div>
 
@@ -872,6 +873,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
           {/* Header row */}
           <div className="transport">
             <span className="player-filename">YouTube · {videoId}</span>
+            {isPro && <span className="cs-pro-badge">◆ Pro</span>}
             <div className="transport-spacer" />
             <button
               className="btn-ghost btn-sm"
