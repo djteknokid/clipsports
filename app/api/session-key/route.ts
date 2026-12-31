@@ -10,7 +10,8 @@ export async function POST(req: NextRequest) {
   if (!sessionId) return NextResponse.json({ error: "Missing session ID" }, { status: 400 });
 
   const session = await stripe.checkout.sessions.retrieve(sessionId);
-  if (session.payment_status !== "paid") {
+  // For subscriptions, payment_status is "unpaid"; check session.status instead
+  if (session.status !== "complete") {
     return NextResponse.json({ error: "Payment not completed" }, { status: 402 });
   }
 

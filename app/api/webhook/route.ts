@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     }
 
     await resend.emails.send({
-      from: "ClipSports <noreply@clipsports.app>",
+      from: "ClipSports <onboarding@resend.dev>",
       to: email,
       subject: "Your ClipSports Pro key",
       html: `
