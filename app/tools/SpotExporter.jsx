@@ -911,6 +911,7 @@ export default function SpotExporter() {
                       onClick={e => e.stopPropagation()}
                       placeholder={`clip ${idx + 1}`}
                     />
+                    <span className="clip-range">{formatSecs(clip.start)} → {formatSecs(clip.end)}</span>
                     <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
                     {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
                     <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }}>×</button>
@@ -1140,6 +1141,7 @@ export default function SpotExporter() {
                       <path d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5 13H3v-2L11.5 2.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
                     </svg>
                   </button>
+                  <span className="clip-range">{formatSecs(clip.start)} → {formatSecs(clip.end)}</span>
                   <span className="clip-dur">{formatSecs(clip.end - clip.start)}</span>
                   {result && <span className="clip-status">{result.ok ? '✓' : '✗'}</span>}
                   <button className="clip-remove" onClick={e => { e.stopPropagation(); removeClip(clip.id) }} title="Remove">×</button>
