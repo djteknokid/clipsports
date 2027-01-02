@@ -4,6 +4,26 @@ import { useRef, useEffect } from "react";
 
 let _counter = 0;
 
+// Queue of pending init callbacks waiting for the YT API to load.
+// Prevents multiple ClipPlayer instances from overwriting each other's
+// onYouTubeIframeAPIReady callback.
+const _ytInitQueue: (() => void)[] = [];
+
+function onYTReady(cb: () => void) {
+  if (typeof window === "undefined") return;
+  if (window.YT && window.YT.Player) { cb(); return; }
+  _ytInitQueue.push(cb);
+  if (_ytInitQueue.length === 1) {
+    window.onYouTubeIframeAPIReady = () => {
+      _ytInitQueue.forEach((fn) => fn());
+      _ytInitQueue.length = 0;
+    };
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+  }
+}
+
 interface Clip {
   start: number;
   end: number;
@@ -77,15 +97,6 @@ export default function ClipPlayer({
 
   useEffect(() => {
     if (!valid) return;
-    if (typeof window === "undefined") return;
-    if (window.YT && window.YT.Player) return;
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    document.head.appendChild(tag);
-  }, [valid]);
-
-  useEffect(() => {
-    if (!valid) return;
     let cancelled = false;
 
     function startPoll() {
@@ -136,11 +147,7 @@ export default function ClipPlayer({
       });
     }
 
-    if (window.YT && window.YT.Player) {
-      requestAnimationFrame(init);
-    } else {
-      window.onYouTubeIframeAPIReady = () => requestAnimationFrame(init);
-    }
+    onYTReady(() => requestAnimationFrame(init));
 
     return () => {
       cancelled = true;
