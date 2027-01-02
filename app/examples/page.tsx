@@ -16,6 +16,12 @@ const EXAMPLES = [
     subtitle: "Aaron Gordon vs Zach LaVine — every dunk",
     url: "https://www.clipsports.app/marker/share?v=vGrzKRBwGX4&m=W1szNjYsMzcyLCIiXSxbMzgxLDQwMiwiIl0sWzQ4NSw0OTAsIiJdLFs1MTEsNTIzLCIiXSxbOTIxLDkyOSwiIl0sWzk0NCw5NzAsIiJdLFsxMDY1LDEwNzAsIiJdLFsxMDgzLDExMDYsIiJdLFsxMjQ1LDEyNTAsIiJdLFsxMjc0LDEyOTIsIiJdLFsxMzA0LDEzMTEsIiJdLFsxMzI2LDEzMzEsIiJdLFsxMzQ1LDEzNjksIiJdLFsxNDE0LDE0MTgsIiJdLFsxNDQyLDE0NzAsIiJdLFsxNTA3LDE1MTEsIiJdLFsxNTM0LDE1NDksIiJdLFsxNjM1LDE2MzcsIiJdLFsxNjUwLDE2NzQsIiJdLFsxNzA2LDE3MTIsIiJdLFsxNzI3LDE3NTAsIiJdLFsxODM3LDE4NDIsIiJdLFsxODYwLDE4ODgsIiJdLFsxOTI5LDE5MzMsIiJdLFsxOTUwLDE5OTEsIiJdXQ",
   },
+  {
+    id: 2,
+    title: "All 8 Curry 3 Pointers",
+    subtitle: "Stephen Curry — every three-pointer clipped",
+    url: "https://www.clipsports.app/marker/share?v=uJs693eNfuQ&m=W1syMjIyLDIyMzEsIiJdLFsyNzE4LDI3MjYsIiJdLFszMzc1LDMzODIsIiJdLFszNjI0LDM2MzQsIiJdLFs1NjE3LDU2MjMsIiJdLFs1ODQxLDU4NTEsIiJdLFs1ODgxLDU4OTIsIiJdLFs2MDE1LDYwMjUsIiJdXQ",
+  },
 ];
 
 export default function ExamplesPage() {
