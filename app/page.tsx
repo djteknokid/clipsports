@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import ClipPlayer from "./tools/ClipPlayer";
 import "./tools/clipsports.css";
 
 declare const gtag: (...args: unknown[]) => void;
@@ -100,6 +101,7 @@ export default function Home() {
         </Link>
         <nav className="lp-nav">
           <a href="#how-it-works" className="lp-nav-link">How it works</a>
+          <Link href="/examples" className="lp-nav-link">Examples</Link>
           <a href="#faq" className="lp-nav-link">FAQ</a>
           <Link href="/contact" className="lp-nav-link">Contact</Link>
         </nav>
@@ -162,6 +164,22 @@ export default function Home() {
                 </div>
               );
             })}
+          </div>
+        </section>
+
+        {/* See it in action */}
+        <section style={{ padding: "48px 0 0" }}>
+          <h2 style={{ fontSize: "clamp(22px,3vw,32px)", fontWeight: 800, letterSpacing: "-0.03em", margin: "0 0 8px" }}>
+            See it in action
+          </h2>
+          <p style={{ fontSize: 15, color: "var(--muted)", margin: "0 0 24px" }}>
+            2016 NBA Slam Dunk Contest — Aaron Gordon vs Zach LaVine, every dunk clipped with ClipSports.
+          </p>
+          <ClipPlayer url="https://www.clipsports.app/marker/share?v=vGrzKRBwGX4&m=W1szNjYsMzcyLCIiXSxbMzgxLDQwMiwiIl0sWzQ4NSw0OTAsIiJdLFs1MTEsNTIzLCIiXSxbOTIxLDkyOSwiIl0sWzk0NCw5NzAsIiJdLFsxMDY1LDEwNzAsIiJdLFsxMDgzLDExMDYsIiJdLFsxMjQ1LDEyNTAsIiJdLFsxMjc0LDEyOTIsIiJdLFsxMzA0LDEzMTEsIiJdLFsxMzI2LDEzMzEsIiJdLFsxMzQ1LDEzNjksIiJdLFsxNDE0LDE0MTgsIiJdLFsxNDQyLDE0NzAsIiJdLFsxNTA3LDE1MTEsIiJdLFsxNTM0LDE1NDksIiJdLFsxNjM1LDE2MzcsIiJdLFsxNjUwLDE2NzQsIiJdLFsxNzA2LDE3MTIsIiJdLFsxNzI3LDE3NTAsIiJdLFsxODM3LDE4NDIsIiJdLFsxODYwLDE4ODgsIiJdLFsxOTI5LDE5MzMsIiJdLFsxOTUwLDE5OTEsIiJdXQ" />
+          <div style={{ marginTop: 16 }}>
+            <Link href="/examples" className="lp-btn lp-btn-outline" style={{ fontSize: 14 }}>
+              See more examples →
+            </Link>
           </div>
         </section>
 
