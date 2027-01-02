@@ -473,7 +473,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
       }
       playerRef.current = new window.YT.Player(playerIdRef.current, {
         videoId,
-        playerVars: { autoplay: 1, enablejsapi: 1, rel: 0, controls: 0, modestbranding: 1, iv_load_policy: 3, origin: window.location.origin },
+        playerVars: { autoplay: 1, enablejsapi: 1, rel: 0, controls: 0, modestbranding: 1, iv_load_policy: 3, origin: window.location.origin, ...(clips.length > 0 && { start: Math.floor([...clips].sort((a, b) => a.start - b.start)[0].start) }) },
         events: {
           onReady: (e) => {
             if (cancelled) return
