@@ -100,8 +100,7 @@ function parseYouTubeId(input) {
 }
 
 function buildShareUrl(videoId, clips) {
-  const sorted = [...clips].sort((a, b) => a.start - b.start)
-  const json = JSON.stringify(sorted.map(c => [Math.floor(c.start), Math.floor(c.end), c.name || '']))
+  const json = JSON.stringify(clips.map(c => [Math.floor(c.start), Math.floor(c.end), c.name || '']))
   const b64 = btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
   return `/marker/share?v=${videoId}&m=${b64}`
 }
@@ -364,11 +363,12 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
   const [playerReady, setPlayerReady] = useState(false)
   const [clips, setClips] = useState(() =>
     initialClips.length > 0
-      ? initialClips.map((c, i) => ({ ...c, id: c.id ?? Date.now() + i }))
+      ? [...initialClips].sort((a, b) => a.start - b.start).map((c, i) => ({ ...c, id: c.id ?? Date.now() + i }))
       : []
   )
   const [selectedClipId, setSelectedClipId] = useState(null)
   const [editingClipId, setEditingClipId] = useState(null)
+  const [dragReorder, setDragReorder] = useState(null)
   const [highlightFlash, setHighlightFlash] = useState(false)
   const [copied, setCopied] = useState(false)
   const [winStart, setWinStart] = useState(0)
@@ -566,7 +566,11 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
     const start = Math.max(0, t - HIGHLIGHT_PAD)
     const end = Math.min(dur, t + HIGHLIGHT_PAD)
     if (end - start < 0.5) return
-    setClips(prev => [...prev, { id: Date.now(), name: '', start, end, pin: t }])
+    const newClip = { id: Date.now(), name: '', start, end, pin: t }
+    setClips(prev => {
+      const next = [...prev, newClip]
+      return next.sort((a, b) => a.start - b.start)
+    })
     setHighlightFlash(true)
     setTimeout(() => setHighlightFlash(false), 300)
   }, [playerReady, currentTime, duration, isPro, clips.length])
@@ -574,6 +578,36 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
   function removeClip(id) {
     setClips(prev => prev.filter(c => c.id !== id))
     setSelectedClipId(prev => prev === id ? null : prev)
+  }
+
+  function onRowDragStart(e, fromIdx) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', String(fromIdx))
+    setDragReorder({ fromIdx, overIdx: fromIdx })
+  }
+
+  function onRowDragOver(e, overIdx) {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    setDragReorder(prev => prev ? { ...prev, overIdx } : null)
+  }
+
+  function onRowDrop(e, toIdx) {
+    e.preventDefault()
+    const fromIdx = parseInt(e.dataTransfer.getData('text/plain'), 10)
+    if (fromIdx !== toIdx) {
+      setClips(prev => {
+        const next = [...prev]
+        const [moved] = next.splice(fromIdx, 1)
+        next.splice(toIdx, 0, moved)
+        return next
+      })
+    }
+    setDragReorder(null)
+  }
+
+  function onRowDragEnd() {
+    setDragReorder(null)
   }
 
   function renameClip(id, name) {
@@ -993,14 +1027,22 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
               <p>Press <kbd>H</kbd> while watching to drop a highlight.</p>
             </div>
           ) : (
-            [...clips].sort((a, b) => a.start - b.start).map((clip, idx) => {
+            clips.map((clip, idx) => {
               const selected = clip.id === selectedClipId
+              const isDragging = dragReorder?.fromIdx === idx
+              const isDropTarget = dragReorder && dragReorder.overIdx === idx && dragReorder.fromIdx !== idx
               return (
                 <div
                   key={clip.id}
-                  className={`clip-row${selected ? ' selected' : ''}`}
+                  className={`clip-row${selected ? ' selected' : ''}${isDragging ? ' dragging' : ''}${isDropTarget ? ' drop-target' : ''}`}
+                  draggable
+                  onDragStart={e => onRowDragStart(e, idx)}
+                  onDragOver={e => onRowDragOver(e, idx)}
+                  onDrop={e => onRowDrop(e, idx)}
+                  onDragEnd={onRowDragEnd}
                   onClick={() => selectClip(clip.id)}
                 >
+                  <span className="clip-drag-handle" title="Drag to reorder">⠿</span>
                   <span className="clip-num">{idx + 1}</span>
                   {editingClipId === clip.id ? (
                     <input
