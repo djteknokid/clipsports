@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import "../../tools/clipsports.css";
 
 let _sharePlayerCounter = 0;
@@ -156,11 +157,13 @@ export default function ShareClient({ videoId, clips: rawClips }: { videoId: str
     <div className="lp-body">
       <header className="lp-header lp-container">
         <Link href="/" className="lp-logo">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-            <path d="M7 5L26 16L7 27Z" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
-          </svg>
-          <span>ClipSports</span>
+          <Image src="/logo.png" alt="ClipSports" width={160} height={40} priority style={{ height: 32, width: "auto" }} />
         </Link>
+        <nav className="lp-nav">
+          <Link href="/marker" className="lp-btn lp-btn-primary" style={{ fontSize: 14 }}>
+            Make your own highlights →
+          </Link>
+        </nav>
       </header>
 
       <main className="lp-container" style={{ maxWidth: 700, paddingBottom: 48 }}>
