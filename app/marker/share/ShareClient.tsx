@@ -39,7 +39,8 @@ interface YTPlayer {
   getPlayerState: () => number;
 }
 
-export default function ShareClient({ videoId, clips }: { videoId: string; clips: Clip[] }) {
+export default function ShareClient({ videoId, clips: rawClips }: { videoId: string; clips: Clip[] }) {
+  const clips = [...rawClips].sort((a, b) => a.start - b.start);
   const valid = videoId.length === 11 && clips.length > 0;
   const [current, setCurrent] = useState(0);
   const [playerReady, setPlayerReady] = useState(false);
@@ -52,10 +53,11 @@ export default function ShareClient({ videoId, clips }: { videoId: string; clips
   useEffect(() => {
     if (!valid) return;
     if (typeof window === "undefined") return;
-    if (window.YT && window.YT.Player) return;
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    document.head.appendChild(tag);
+    if (!window.YT || !window.YT.Player) {
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
   }, [valid]);
 
   useEffect(() => {
@@ -82,6 +84,7 @@ export default function ShareClient({ videoId, clips }: { videoId: string; clips
         events: {
           onReady: () => {
             if (cancelled) return;
+            playerRef.current?.seekTo(clips[0].start, true);
             setPlayerReady(true);
             startPoll();
           },
