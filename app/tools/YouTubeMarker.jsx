@@ -100,7 +100,8 @@ function parseYouTubeId(input) {
 }
 
 function buildShareUrl(videoId, clips) {
-  const json = JSON.stringify(clips.map(c => [Math.floor(c.start), Math.floor(c.end), c.name || '']))
+  const sorted = [...clips].sort((a, b) => a.start - b.start)
+  const json = JSON.stringify(sorted.map(c => [Math.floor(c.start), Math.floor(c.end), c.name || '']))
   const b64 = btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
   return `/marker/share?v=${videoId}&m=${b64}`
 }
@@ -373,6 +374,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
   const [winStart, setWinStart] = useState(0)
   const [winEnd, setWinEnd] = useState(0)
   const [isPro, setIsPro] = useState(false)
+  const [proChecked, setProChecked] = useState(false)
   const [showPaywall, setShowPaywall] = useState(false)
   const [paywallReason, setPaywallReason] = useState('')
   const [paywallKey, setPaywallKey] = useState('')
@@ -400,20 +402,20 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
   // Check pro status on mount
   useEffect(() => {
     const key = localStorage.getItem('cs_pro_key')
-    if (!key) return
+    if (!key) { setProChecked(true); return }
     getFingerprint().then(fingerprint => {
       fetch('/api/validate-key', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key, fingerprint }),
-      }).then(r => r.json()).then(d => { if (d.valid) setIsPro(true) }).catch(() => {})
+      }).then(r => r.json()).then(d => { if (d.valid) setIsPro(true) }).catch(() => {}).finally(() => setProChecked(true))
     })
   }, [])
 
   // Block non-pro users who open a link that already has 4+ clips
   useEffect(() => {
-    if (!isPro && clips.length >= 4) { setPaywallReason('link_limit'); setShowPaywall(true) }
-  }, [isPro])
+    if (proChecked && !isPro && clips.length >= 4) { setPaywallReason('link_limit'); setShowPaywall(true) }
+  }, [proChecked, isPro])
 
   async function activateKey(key) {
     setPaywallKeyLoading(true)
@@ -792,7 +794,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
               <p>No clips yet — tap Highlight while watching.</p>
             </div>
           ) : (
-            clips.map((clip, idx) => (
+            [...clips].sort((a, b) => a.start - b.start).map((clip, idx) => (
               <div
                 key={clip.id}
                 className={`clip-row clip-row-mobile${clip.id === selectedClipId ? ' selected' : ''}`}
@@ -991,7 +993,7 @@ export default function YouTubeMarker({ initialVideoId = null, initialClips = []
               <p>Press <kbd>H</kbd> while watching to drop a highlight.</p>
             </div>
           ) : (
-            clips.map((clip, idx) => {
+            [...clips].sort((a, b) => a.start - b.start).map((clip, idx) => {
               const selected = clip.id === selectedClipId
               return (
                 <div
